@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css?v=20261214g" rel="stylesheet">
+<link href="common.css?v=20261214h" rel="stylesheet">
 <style>
 body{background:#f5efe3}
 .top{background:var(--red);color:var(--ivory);padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:3px double var(--gold)}
@@ -60,7 +60,7 @@ tr.ab td{opacity:.45}
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js?v=20261214g"></script>
+<script src="common.js?v=20261214h"></script>
 <script>
 {
 let PW = null; try { PW = sessionStorage.getItem('ld_pw'); } catch (e) {}
@@ -171,7 +171,7 @@ function render() {
     <table><thead><tr><th>번호</th><th>성함</th><th>팀</th><th>당첨</th><th></th></tr></thead><tbody>
     ${ps.sort((a, b) => (a.num || 999) - (b.num || 999)).map(p => { const t = ts.find(x => x.id === p.team); const w = SW.filter(x => x.player_id === p.id).map(x => prizeById(x.prize_id)).filter(Boolean);
       return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}${p.proxy ? ' <span class="tag2" style="--c:#e8dcc4">대리</span>' : ''}${p.demo ? ' <span class="tag2" style="--c:#d6eadf">가상</span>' : ''}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
-      <td style="white-space:nowrap"><button class="btn2 sm" data-act="${p.absent ? 'present' : 'absent'}" data-id="${p.id}" ${dis}>${p.absent ? '복귀' : '불참'}</button> <button class="btn2 sm" data-act="del" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="note">아직 들어온 분이 없습니다.</td></tr>'}
+      <td style="white-space:nowrap"><button class="btn2 sm" data-act="${p.absent ? 'present' : 'absent'}" data-id="${p.id}" ${dis}>${p.absent ? '복귀' : '불참'}</button> <button class="btn2 sm" data-act="rename" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>이름</button> <button class="btn2 sm" data-act="del" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="note">아직 들어온 분이 없습니다.</td></tr>'}
     </tbody></table>
   </div>
   <div class="card" style="border-top-style:dashed;border-top-color:#1f7a55">
@@ -219,6 +219,7 @@ root.addEventListener('click', e => {
   if (a === 'demoClear') act('ld_host_demo_clear', {}, '가상 참가자를 삭제했습니다');
   if (a === 'pxAdd') { if (!pxName.trim()) return toast(ERR.EMPTY); if (!pxNum) return toast(ERR.BAD_NUM);
     act('ld_host_add', { p_name: pxName, p_num: +pxNum }, `${pxName.trim()} 님을 ${pad(+pxNum)}번으로 추가했습니다`).then(() => { pxName = ''; pxNum = ''; render(); }); }
+  if (a === 'rename') { const v = prompt(`${bt.dataset.n} 님의 새 이름`, bt.dataset.n); if (v && v.trim() && v.trim() !== bt.dataset.n) act('ld_host_rename', { p_id: bt.dataset.id, p_name: v.trim() }, '이름을 바꿨습니다'); }
   if (a === 'del') { if (confirm(`${bt.dataset.n} 님을 목록에서 삭제할까요?`)) act('ld_host_player', { p_id: bt.dataset.id, p_action: 'delete' }); }
   if (a === 'copy') { navigator.clipboard.writeText(bt.dataset.v).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다. 직접 선택해 복사해 주세요.')); }
   if (a === 'reset') { if (resetArm > Date.now()) { resetArm = 0; act('ld_host_reset', {}, '초기화했습니다'); } else { resetArm = Date.now() + 4000; render(); setTimeout(render, 4100); } }

@@ -10,11 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css?v=20261214g" rel="stylesheet">
+<link href="common.css?v=20261214h" rel="stylesheet">
 <style>
 html,body{min-height:100%;background:var(--pine2)}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;box-shadow:0 0 40px #0006}
 .ph-top{padding-top:calc(16px + env(safe-area-inset-top))}
+.ph-edit{background:none;border:1px solid #d9b25f88;color:var(--gold2);font-size:12px;min-height:32px;padding:0 10px;flex:none}
 .ph-link{background:none;color:#7a5a3a;text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:44px;padding:0}
 #fxP{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 </style>
@@ -24,11 +25,12 @@ html,body{min-height:100%;background:var(--pine2)}
 <canvas id="fxP"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js?v=20261214g"></script>
+<script src="common.js?v=20261214h"></script>
 <script>
 {
 const KEY = 'ld_pid_2026';
 let pid = null; try { pid = localStorage.getItem(KEY); } catch (e) {}
+let renaming = false, rnErr = '';
 let joinedAt = 0, busy = false, pickErr = '', nameErr = '', mode = 'join', rcErr = '', rcName = '', dupName = '';
 const fx = new FX(document.getElementById('fxP'));
 const fired = new Set();
@@ -67,11 +69,17 @@ function render() {
       el => { setT(el, '#nameErr', nameErr); const bt = el.querySelector('#joinBtn'); if (bt) bt.disabled = busy; });
   }
   const ts = teams(), t = ts.find(x => x.members.some(p => p.id === me.id)), wins = myWins(me.id);
-  const hk = me.id + ':' + me.num + ':' + (t ? t.id + t.color : '-') + ':' + wins.length;
+  const hk = me.id + ':' + me.name + ':' + me.num + ':' + (t ? t.id + t.color : '-') + ':' + wins.length;
   const top = () => `<div class="ph-top">${me.num ? `<div class="ticket"><span class="num">${pad(me.num)}</span><small>내 번호</small></div>` : ''}
-    <div><div class="ph-name">${esc(me.name)} 님</div>${t ? `<span class="ph-team" style="--c:${t.color}">${t.name}</span>` : ''}</div></div>`;
+    <div style="flex:1"><div class="ph-name">${esc(me.name)} 님</div>${t ? `<span class="ph-team" style="--c:${t.color}">${t.name}</span>` : ''}</div>
+    <button type="button" class="ph-edit" data-rename="1">이름 수정</button></div>`;
   const mine = () => wins.length ? `<div class="ph-mine">당첨 내역 · <b>${wins.map(p => esc(p.name)).join(', ')}</b></div>` : '';
 
+  if (renaming) return W('rename' + me.id, () => top() + `<form class="ph-body" id="rnForm"><h2 class="ph-h">이름 수정</h2>
+      <p class="ph-p">큰 화면과 당첨 발표에 나올 이름입니다.</p>
+      <input class="ph-in" id="rnIn" maxlength="10" value="${esc(me.name)}" autocomplete="off">
+      <p class="ph-err" id="rnErr"></p><button class="ph-btn" type="submit" id="rnBtn">저장</button>
+      <button type="button" class="ph-link" data-rename="0">취소</button></form>`, el => { setT(el, '#rnErr', rnErr); const bt = el.querySelector('#rnBtn'); if (bt) bt.disabled = busy; });
   if (!me.num) {
     if (!S.open) return W('nonum' + hk, () => top() + center('번호 선택이 마감되었습니다', '진행자에게 말씀해 주세요.'));
     return W('grid' + hk, () => top() + `<div class="ph-body"><h2 class="ph-h">번호를 골라 주세요</h2><p class="ph-p">먼저 누르시는 분이 임자입니다. 한 번 고르시면 바꿀 수 없어요.</p><p class="ph-err" id="pickErr"></p><div class="ph-grid" id="pgrid"></div></div>`, el => {
@@ -136,6 +144,14 @@ async function doJoin(v, force) {
 }
 app.addEventListener('submit', async e => {
   e.preventDefault(); if (busy) return;
+  if (e.target.id === 'rnForm') {
+    const v = document.getElementById('rnIn').value.trim();
+    if (!v) { rnErr = '이름을 입력해 주세요.'; return render(); }
+    busy = true; rnErr = ''; render();
+    try { await rpc('ld_rename', { p_id: pid, p_name: v }); await ldLoad(); renaming = false; }
+    catch (er) { rnErr = errMsg(er); }
+    busy = false; return render();
+  }
   if (e.target.id === 'rcForm') {
     const n = document.getElementById('rcName').value.trim(), num = document.getElementById('rcNum').value.trim();
     rcName = n; if (!n) { rcErr = '성함을 입력해 주세요.'; return render(); }
@@ -149,6 +165,8 @@ app.addEventListener('submit', async e => {
   doJoin(v, false);
 });
 app.addEventListener('click', e => {
+  const r = e.target.closest('[data-rename]');
+  if (r && !busy) { renaming = r.dataset.rename === '1'; rnErr = ''; return render(); }
   const m = e.target.closest('[data-mode]'); if (!m || busy) return;
   if (m.dataset.mode === 'join' && dupName) { const v = dupName; dupName = ''; mode = 'join'; return doJoin(v, true); }
   mode = m.dataset.mode; dupName = ''; rcErr = ''; nameErr = ''; render();
