@@ -92,7 +92,7 @@ function render() {
     return scene(el, key, () => {
       if (b.status === 'count') return `<div class="scene cnt2"><p class="kick">Ready</p><div class="cd" id="cd"></div><p class="sub">휴대폰을 손에 꼭 쥐어 주세요</p></div>`;
       if (b.status === 'ready' || b.status === 'idle') return `<div class="scene">${head('Team Battle · ' + LD_CFG.battlePrize, '팀 대항 연타전', '휴대폰에서 소속 팀을 확인해 주세요. 신호와 함께 시작합니다.')}<div class="tcards">${ts.map((t, i) => `<div class="tcard" style="--c:${t.color};--i:${i}"><b>${t.name}</b><p>${teamNames(t)}</p></div>`).join('')}</div></div>`;
-      if (b.status === 'go' || b.status === 'tally') return `<div class="scene">${head('Team Battle · ' + LD_CFG.battlePrize, b.status === 'go' ? '있는 힘껏 눌러 주세요!' : '집계 중입니다…', '1인 평균 연타 수로 겨룹니다', `<div class="ctr"><span class="num" id="btime">20</span><span class="of">초</span></div>`)}<div class="bars">${ts.map(t => barHTML(t, 0, 0, false)).join('')}</div></div>`;
+      if (b.status === 'go' || b.status === 'tally') return `<div class="scene">${head('Team Battle · ' + LD_CFG.battlePrize, b.status === 'go' ? '있는 힘껏 눌러 주세요!' : '집계 중입니다…', '1인 평균 연타 수로 겨룹니다', `<div class="ctr"><span class="num" id="btime">15</span><span class="of">초</span></div>`)}<div class="bars">${ts.map(t => barHTML(t, 0, 0, false)).join('')}</div></div>`;
       const sc = (b.scores || []).map(s => ({ s, t: ts.find(t => t.id === s.team) })).filter(x => x.t);
       const mx = Math.max(1, ...sc.map(x => x.s.avg)), w = ts.find(t => t.id === b.winner);
       return `<div class="scene done">${head('Champions', w ? `${w.name} 우승!` : '결과', w ? `${teamNames(w)} 님께 ${LD_CFG.battlePrize}를 드립니다` : '')}<div class="bars">${sc.map(x => barHTML(x.t, x.s.avg / mx * 100, x.s.avg, x.t.id === b.winner)).join('')}</div></div>`;

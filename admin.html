@@ -148,7 +148,7 @@ function render() {
       <button class="btn3" data-act="go" ${b.status !== 'ready' || S.phase !== 'battle' || busy ? 'disabled' : ''}>시작!</button>
     </div>
     ${ts.length ? `<div class="tchips">${ts.map(t => `<span class="tchip" style="--c:${t.color}">${t.name} ${t.members.length}명</span>`).join('')}</div>` : ''}
-    <p class="note">${{ idle: '4명씩 랜덤으로 나누고, 남는 인원은 몇 팀에 한 명씩 더 붙습니다. 1인 평균 연타 수로 승부를 냅니다.', ready: '참가자 폰에 소속 팀이 떠 있습니다. 준비되면 ‘시작!’을 눌러 주세요.', count: '카운트다운 중…', go: '연타 중 (20초)', tally: '집계 중…', done: bw ? `${bw.name} 우승 — ${LD_CFG.battlePrize}` : '' }[b.status] || ''}</p>
+    <p class="note">${{ idle: '4명씩 랜덤으로 나누고, 남는 인원은 몇 팀에 한 명씩 더 붙습니다. 1인 평균 연타 수로 승부를 냅니다.', ready: '참가자 폰에 소속 팀이 떠 있습니다. 준비되면 ‘시작!’을 눌러 주세요.', count: '카운트다운 중…', go: '연타 중 (15초)', tally: '집계 중…', done: bw ? `${bw.name} 우승 — ${LD_CFG.battlePrize}` : '' }[b.status] || ''}</p>
   </div>
   <div class="card g">
     <h3>마무리</h3>
