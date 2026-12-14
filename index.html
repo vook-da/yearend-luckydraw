@@ -15,6 +15,7 @@
 html,body{min-height:100%;background:var(--pine2)}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;box-shadow:0 0 40px #0006}
 .ph-top{padding-top:calc(16px + env(safe-area-inset-top))}
+.ph-link{background:none;color:#7a5a3a;text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:44px;padding:0}
 #fxP{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 </style>
 </head>
@@ -28,7 +29,7 @@ html,body{min-height:100%;background:var(--pine2)}
 {
 const KEY = 'ld_pid_2026';
 let pid = null; try { pid = localStorage.getItem(KEY); } catch (e) {}
-let joinedAt = 0, busy = false, pickErr = '', nameErr = '';
+let joinedAt = 0, busy = false, pickErr = '', nameErr = '', mode = 'join', rcErr = '', rcName = '', dupName = '';
 const fx = new FX(document.getElementById('fxP'));
 const fired = new Set();
 const fireOnce = (key, fn) => { if (!fired.has(key)) { fired.add(key); fn(); } };
@@ -49,11 +50,20 @@ function render() {
   if (pid && !me && LD.loadedAt > joinedAt + 1500) { pid = null; try { localStorage.removeItem(KEY); } catch (e) {} }
   if (!me) {
     if (pid) return W('joining', () => plain() + center('', '잠시만 기다려 주세요…'));
-    if (!S.open) return W('closed', () => plain() + center('입장이 마감되었습니다', '진행자에게 말씀해 주세요.'));
+    const rcForm = (h, p) => `<form class="ph-body" id="rcForm"><h2 class="ph-h">${h}</h2><p class="ph-p">${p}</p>
+      <input class="ph-in" id="rcName" maxlength="10" placeholder="성함" autocomplete="off" value="${esc(rcName)}">
+      <input class="ph-in" id="rcNum" type="number" inputmode="numeric" min="1" max="99" placeholder="내 번호" autocomplete="off">
+      <p class="ph-p" style="font-size:12px;margin-top:-6px">번호를 아직 안 고르셨으면 비워 두세요.</p>
+      <p class="ph-err" id="rcErr"></p><button class="ph-btn" type="submit" id="rcBtn">내 번호 다시 불러오기</button>
+      ${S.open ? `<button type="button" class="ph-link" data-mode="join">${dupName ? '동명이인이에요 · 새로 참여할게요' : '처음 참여하시나요? 돌아가기'}</button>` : ''}</form>`;
+    const rcPatch = el => { setT(el, '#rcErr', rcErr); const bt = el.querySelector('#rcBtn'); if (bt) bt.disabled = busy; };
+    if (!S.open) return W('closed', () => plain() + rcForm('이미 참여하신 분', '창을 닫으셨거나 다른 브라우저로 여셨다면 성함과 번호를 입력해 주세요.<br>아직 참여하지 않으셨다면 입장이 마감되었으니 진행자에게 말씀해 주세요.'), rcPatch);
+    if (mode === 'reclaim') return W('reclaim' + dupName, () => plain() + rcForm(dupName ? '이미 참여하셨나요?' : '내 번호 다시 불러오기', dupName ? `‘${esc(dupName)}’ 이름으로 참여하신 기록이 있습니다. 본인이시면 번호를 입력해 불러와 주세요.` : '창을 닫으셨거나 다른 브라우저로 여셨다면 성함과 번호를 입력해 주세요.'), rcPatch);
     return W('name', () => plain() + `<form class="ph-body" id="joinForm"><h2 class="ph-h">성함을 입력해 주세요</h2>
       <p class="ph-p">당첨되시면 큰 화면에 이 이름이 나옵니다.</p>
       <input class="ph-in" id="nameIn" maxlength="10" placeholder="예) 홍길동" autocomplete="off" enterkeyhint="go">
-      <p class="ph-err" id="nameErr"></p><button class="ph-btn" type="submit" id="joinBtn">번호 고르러 가기</button></form>`,
+      <p class="ph-err" id="nameErr"></p><button class="ph-btn" type="submit" id="joinBtn">번호 고르러 가기</button>
+      <button type="button" class="ph-link" data-mode="reclaim">이미 번호를 고르셨나요? 내 번호 다시 불러오기</button></form>`,
       el => { setT(el, '#nameErr', nameErr); const bt = el.querySelector('#joinBtn'); if (bt) bt.disabled = busy; });
   }
   const ts = teams(), t = ts.find(x => x.members.some(p => p.id === me.id)), wins = myWins(me.id);
@@ -111,14 +121,31 @@ function render() {
 })();
 
 /* 이벤트 */
+const setMe = async id => { pid = id; joinedAt = Date.now(); try { localStorage.setItem(KEY, id); } catch (er) {} await ldLoad(); };
+async function doJoin(v, force) {
+  busy = true; nameErr = ''; render();
+  try { await setMe(await rpc('ld_join', { p_name: v, p_force: !!force })); }
+  catch (er) { if (String(er && er.message).includes('DUP_NAME')) { dupName = v; rcName = v; rcErr = ''; mode = 'reclaim'; } else nameErr = errMsg(er); }
+  busy = false; render();
+}
 app.addEventListener('submit', async e => {
   e.preventDefault(); if (busy) return;
+  if (e.target.id === 'rcForm') {
+    const n = document.getElementById('rcName').value.trim(), num = document.getElementById('rcNum').value.trim();
+    rcName = n; if (!n) { rcErr = '성함을 입력해 주세요.'; return render(); }
+    busy = true; rcErr = ''; render();
+    try { await setMe(await rpc('ld_reclaim', { p_name: n, p_num: num ? +num : null })); mode = 'join'; dupName = ''; }
+    catch (er) { rcErr = errMsg(er); }
+    busy = false; return render();
+  }
   const v = document.getElementById('nameIn').value.trim();
   if (!v) { nameErr = '성함을 입력해 주세요.'; return render(); }
-  busy = true; nameErr = ''; render();
-  try { const id = await rpc('ld_join', { p_name: v }); pid = id; joinedAt = Date.now(); try { localStorage.setItem(KEY, id); } catch (er) {} await ldLoad(); }
-  catch (er) { nameErr = errMsg(er); }
-  busy = false; render();
+  doJoin(v, false);
+});
+app.addEventListener('click', e => {
+  const m = e.target.closest('[data-mode]'); if (!m || busy) return;
+  if (m.dataset.mode === 'join' && dupName) { const v = dupName; dupName = ''; mode = 'join'; return doJoin(v, true); }
+  mode = m.dataset.mode; dupName = ''; rcErr = ''; nameErr = ''; render();
 });
 app.addEventListener('click', async e => {
   const bt = e.target.closest('#pgrid button'); if (!bt || bt.disabled || busy) return;
