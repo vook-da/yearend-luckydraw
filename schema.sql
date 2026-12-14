@@ -46,7 +46,7 @@ create table if not exists ld_winners(
 );
 
 create table if not exists ld_secret(id int primary key default 1 check (id = 1), pw text not null);
-insert into ld_secret(id, pw) values (1, '1225')
+insert into ld_secret(id, pw) values (1, '1215')
   on conflict (id) do update set pw = excluded.pw;
 
 -- 기본 상품 (처음 한 번만 들어갑니다)
