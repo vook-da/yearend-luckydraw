@@ -134,7 +134,8 @@ function render() {
     ${prizeRows}
     ${!editing && spinning ? `<div class="result">추첨 중입니다…</div>` : ''}
     ${!editing && c && !spinning && lastP ? `<div class="result">방금 당첨: <b>${pad(c.num)}번 ${esc(lastP.name)}</b> — ${esc(lastPr ? lastPr.name : '')}
-      <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="redraw" ${dis}>자리에 안 계시면 → 불참 처리하고 다시 뽑기</button></div></div>` : ''}
+      <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="redrawSkip" ${dis}>다시 뽑기 · 이 상품에서만 제외</button><button class="btn2 sm" data-act="redraw" ${dis}>자리에 안 계심 · 불참 처리하고 다시 뽑기</button></div>
+      <p class="note" style="margin-top:6px">‘이 상품에서만 제외’는 다른 상품 추첨과 연타전에는 그대로 참여합니다.</p></div>` : ''}
     ${!editing && !pool && !spinning ? `<p class="note">추첨할 수 있는 번호가 없습니다.</p>` : ''}
     ${!editing ? `<div class="row" style="margin-top:12px"><button class="btn2 sm" data-act="edOpen" ${spinning ? 'disabled' : ''}>상품 이름·수량·사진 바꾸기</button></div>` : ''}
   </div>
@@ -204,7 +205,8 @@ root.addEventListener('click', e => {
   if (a === 'open') act('ld_host_state', { p_patch: S.open ? { open: false } : { open: true, phase: 'lobby' } });
   if (a === 'lobby') act('ld_host_state', { p_patch: { phase: 'lobby' } });
   if (a === 'draw') act('ld_host_draw', { p_prize: +bt.dataset.id });
-  if (a === 'redraw') act('ld_host_redraw', {});
+  if (a === 'redraw') act('ld_host_redraw', { p_mode: 'absent' });
+  if (a === 'redrawSkip') act('ld_host_redraw', { p_mode: 'skip' });
   if (a === 'teams') act('ld_host_teams', {}, '팀을 새로 짰습니다');
   if (a === 'ready') act('ld_host_battle', { p_action: 'ready' });
   if (a === 'go') act('ld_host_battle', { p_action: 'go' });
