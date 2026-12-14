@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css" rel="stylesheet">
+<link href="common.css?v=20261214b" rel="stylesheet">
 <style>
 html,body{min-height:100%;background:var(--pine2)}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;box-shadow:0 0 40px #0006}
@@ -24,7 +24,7 @@ html,body{min-height:100%;background:var(--pine2)}
 <canvas id="fxP"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js"></script>
+<script src="common.js?v=20261214b"></script>
 <script>
 {
 const KEY = 'ld_pid_2026';
@@ -78,7 +78,7 @@ function render() {
       const g = el.querySelector('#pgrid'), nm = numMap(); let fresh = false;
       if (g.children.length !== S.total) { fresh = true; g.innerHTML = Array.from({ length: S.total }, (_, i) => `<button type="button" data-n="${i + 1}" aria-label="${i + 1}번">${pad(i + 1)}</button>`).join(''); }
       [...g.children].forEach((bt, i) => { if (nm.has(i + 1) && !bt.classList.contains('x') && !bt.classList.contains('gone')) { bt.disabled = true; bt.classList.remove('wait'); bt.classList.add(fresh || RM ? 'x' : 'gone'); } });
-      setT(el, '#pickErr', pickErr);
+      setT(el, '#pickErr', nm.size >= S.total ? '남은 번호가 없습니다. 진행자에게 말씀해 주세요.' : pickErr);
     });
   }
   const b = battleInfo();

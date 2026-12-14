@@ -42,7 +42,18 @@ async function ldLoadPlayers() {
   try { const p = await sb.from('ld_players').select('*'); if (p.error) throw p.error; LD.players = new Map(p.data.map(r => [r.id, r])); emit(); }
   catch (e) { console.warn('players', e); }
 }
-function ldLive(playersMs) {
+/* 실시간 연결이 잠깐 끊겨도 진행 상태를 놓치지 않도록 상태 한 줄은 따로 자주 확인 */
+async function ldLoadState() {
+  try { const s = await sb.from('ld_state').select('*').eq('id', 1).single(); if (s.error) throw s.error;
+    const n = normState(s.data); const changed = !LD.state || JSON.stringify(LD.state.cur) !== JSON.stringify(n.cur) || LD.state.phase !== n.phase || JSON.stringify(LD.state.battle) !== JSON.stringify(n.battle) || LD.state.open !== n.open || LD.state.total !== n.total;
+    LD.state = n; if (changed) { emit(); ldLoad(); } }
+  catch (e) { console.warn('state', e); }
+}
+/* 상품 사진 미리 받아두기 (당첨 순간에 바로 뜨도록) */
+const preloaded = new Set();
+function preloadPics() { for (const p of LD.prizes) if (p.img && !preloaded.has(p.img)) { preloaded.add(p.img); const im = new Image(); im.src = p.img; } }
+onLD(preloadPics);
+function ldLive(playersMs, stateMs) {
   /* 진행 상태 한 줄만 실시간으로 받고, 바뀔 때마다 나머지를 다시 읽음 (접속자가 몰리지 않게 조금씩 시차) */
   let reloadT = null;
   sb.channel('ld-state')
@@ -52,6 +63,7 @@ function ldLive(playersMs) {
     .subscribe(st => { if (st === 'SUBSCRIBED') ldLoad(); });
   ldLoad();
   setInterval(ldLoad, LD_CFG.poll);
+  if (stateMs) setInterval(() => { if (!document.hidden && LD.ready) ldLoadState(); }, stateMs);
   (function tick() {
     const ms = typeof playersMs === 'function' ? playersMs() : (playersMs || 2000);
     setTimeout(async () => { if (!document.hidden && LD.ready) await ldLoadPlayers(); tick(); }, ms);
