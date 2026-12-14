@@ -64,7 +64,20 @@ tr.ab td{opacity:.45}
 <script>
 {
 let PW = null; try { PW = sessionStorage.getItem('ld_pw'); } catch (e) {}
-let editing = null, resetArm = 0, busy = false, lastFinish = 0, pxName = '', pxNum = '';
+let editing = null, resetArm = 0, busy = false, lastFinish = 0, pxName = '', pxNum = '', demoFill = 0;
+const DEMO_LAST = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','류','홍'];
+const DEMO_FIRST = ['민지','서연','지훈','현우','수빈','예린','도윤','하은','준호','유진','지민','태희','성민','다은','우진','소희','재원','나연','시우','가은','동현','은비','상훈','혜진','건우','보람','지수','영호'];
+async function demoFillRun() {
+  const used = new Set(plist().map(p => p.name));
+  const need = LD.state.total - plist().filter(p => p.num || !p.absent).length;  /* 들어와 있는 실제 참가자 몫은 남겨 둠 */
+  if (need <= 0) return toast('번호가 이미 다 찼습니다');
+  const names = DEMO_LAST.flatMap(l => DEMO_FIRST.map(f => l + f)).sort(() => Math.random() - .5).filter(n => !used.has(n)).slice(0, need);
+  demoFill = names.length; render();
+  for (const n of names) { try { await rpc('ld_host_demo_add', { p_pw: PW, p_name: n }); } catch (e) { toast(errMsg(e)); break; } demoFill--; await ldLoadPlayers(); await new Promise(r => setTimeout(r, 180 + Math.random() * 220)); }
+  demoFill = 0; await ldLoad(); render();
+}
+/* 연타전 중 가상 참가자 대신 누르기 */
+setInterval(() => { if (!PW || !LD.ready || battleInfo().status !== 'go') return; if (![...LD.players.values()].some(p => p.demo)) return; sb.rpc('ld_host_demo_taps', { p_pw: PW }).then(() => {}); }, 500);
 const root = document.getElementById('root');
 const badImg = new Set();
 root.addEventListener('error', e => { if (e.target.tagName === 'IMG') { badImg.add(e.target.dataset.src); e.target.remove(); } }, true);
@@ -152,9 +165,18 @@ function render() {
     <h3>참가자 <small>${ps.length}명 · 흐리게 보이는 분은 불참 처리</small></h3>
     <table><thead><tr><th>번호</th><th>성함</th><th>팀</th><th>당첨</th><th></th></tr></thead><tbody>
     ${ps.sort((a, b) => (a.num || 999) - (b.num || 999)).map(p => { const t = ts.find(x => x.id === p.team); const w = LD.winners.filter(x => x.player_id === p.id).map(x => prizeById(x.prize_id)).filter(Boolean);
-      return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}${p.proxy ? ' <span class="tag2" style="--c:#e8dcc4">대리</span>' : ''}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
+      return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}${p.proxy ? ' <span class="tag2" style="--c:#e8dcc4">대리</span>' : ''}${p.demo ? ' <span class="tag2" style="--c:#d6eadf">가상</span>' : ''}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
       <td style="white-space:nowrap"><button class="btn2 sm" data-act="${p.absent ? 'present' : 'absent'}" data-id="${p.id}" ${dis}>${p.absent ? '복귀' : '불참'}</button> <button class="btn2 sm" data-act="del" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="note">아직 들어온 분이 없습니다.</td></tr>'}
     </tbody></table>
+  </div>
+  <div class="card" style="border-top-style:dashed;border-top-color:#1f7a55">
+    <h3>데모 모드 <small>리허설용 가상 참가자 ${ps.filter(p => p.demo).length}명</small></h3>
+    <p class="note" style="margin:0 0 10px">비어 있는 번호를 가상 참가자로 채웁니다. 내 폰으로 직접 한 명 들어와서 같이 해 보세요. 연타전에서는 가상 참가자가 알아서 누릅니다.</p>
+    <div class="row">
+      <button class="btn2" data-act="demoFill" ${demoFill || busy ? 'disabled' : ''}>${demoFill ? `채우는 중… (${demoFill}명 남음)` : '가상 참가자로 채우기'}</button>
+      <button class="btn2" data-act="demoClear" ${demoFill || busy || !ps.some(p => p.demo) ? 'disabled' : ''}>가상 참가자만 삭제</button>
+    </div>
+    <p class="note">리허설이 끝나면 아래 ‘전체 초기화’를 눌러 주세요.</p>
   </div>
   <div class="card" style="border-top-style:dashed">
     <h3>처음부터 <small>리허설 후 본 행사 전에</small></h3>
@@ -188,6 +210,8 @@ root.addEventListener('click', e => {
   if (a === 'go') act('ld_host_battle', { p_action: 'go' });
   if (a === 'end') act('ld_host_state', { p_patch: { phase: 'end', open: false } });
   if (a === 'absent' || a === 'present') act('ld_host_player', { p_id: bt.dataset.id, p_action: a });
+  if (a === 'demoFill') demoFillRun();
+  if (a === 'demoClear') act('ld_host_demo_clear', {}, '가상 참가자를 삭제했습니다');
   if (a === 'pxAdd') { if (!pxName.trim()) return toast(ERR.EMPTY); if (!pxNum) return toast(ERR.BAD_NUM);
     act('ld_host_add', { p_name: pxName, p_num: +pxNum }, `${pxName.trim()} 님을 ${pad(+pxNum)}번으로 추가했습니다`).then(() => { pxName = ''; pxNum = ''; render(); }); }
   if (a === 'del') { if (confirm(`${bt.dataset.n} 님을 목록에서 삭제할까요?`)) act('ld_host_player', { p_id: bt.dataset.id, p_action: 'delete' }); }
