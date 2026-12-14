@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css?v=20261214b" rel="stylesheet">
+<link href="common.css?v=20261214c" rel="stylesheet">
 <style>
 html,body{min-height:100%;background:var(--pine2)}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;box-shadow:0 0 40px #0006}
@@ -24,7 +24,7 @@ html,body{min-height:100%;background:var(--pine2)}
 <canvas id="fxP"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js?v=20261214b"></script>
+<script src="common.js?v=20261214c"></script>
 <script>
 {
 const KEY = 'ld_pid_2026';
@@ -104,7 +104,7 @@ function render() {
     if (b.status === 'tally') return W('bt' + hk, () => top() + center('집계 중입니다…', `내 연타 ${Math.max(tapMine, me.taps)}회`));
     if (b.status === 'done') { const won = b.winner === t.id, wt = ts.find(x => x.id === b.winner);
       if (won && tnow() - b.end_at < 15000) fireOnce('b' + b.go_at, () => { fx.show('big'); buzz(); });
-      return W('bd' + hk, () => top() + `<div class="ph-body"><div class="ph-c">${won ? `<div class="ph-win"><div class="k">Champions</div><div class="h">우리 팀 우승!</div><div class="p">${LD_CFG.battlePrize}를 받으십니다</div></div>` : `<h2 class="ph-h">${wt ? wt.name : ''} 우승</h2><p class="ph-p">내 연타 ${Math.max(tapMine, me.taps)}회 · 수고하셨습니다!</p>`}</div>${mine()}</div>`); }
+      return W('bd' + hk, () => top() + `<div class="ph-body"><div class="ph-c">${won ? `<div class="ph-win"><div class="k">Champions</div><div class="h">우리 팀 우승!</div><div class="p">${LD_CFG.battlePrize}을 받으십니다</div></div>` : `<h2 class="ph-h">${wt ? wt.name : ''} 우승</h2><p class="ph-p">내 연타 ${Math.max(tapMine, me.taps)}회 · 수고하셨습니다!</p>`}</div>${mine()}</div>`); }
   }
   if (S.phase === 'end') return W('end' + hk, () => top() + center('올 한 해 수고 많으셨습니다', '큰 화면에서 전체 당첨자를 확인해 주세요.<br>메리 크리스마스!') + mine());
   return W('wait' + hk, () => top() + `<div class="ph-body"><div class="ph-c"><h2 class="ph-h">번호 등록 완료!</h2><p class="ph-p">행사가 시작될 때까지 잠시 기다려 주세요.<br>화면은 진행에 맞춰 자동으로 바뀝니다.</p></div>${mine()}</div>`);

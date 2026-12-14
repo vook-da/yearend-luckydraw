@@ -2,7 +2,7 @@
 const LD_CFG = {
   url: 'https://icpntahtvtcupejdmqux.supabase.co',
   key: 'sb_publishable_1O9c8O1iDUfkTQNSZB8LDA_C-lU4LjH',
-  battlePrize: '반반차 (2시간)',
+  battlePrize: '스페셜 트렌드데이 - 2시간',
   poll: window.LD_POLL || 6000
 };
 const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
