@@ -39,7 +39,7 @@ xmasDecor(document.getElementById('lights'), document.getElementById('snow'));
 
 const head = (kick, ttl, sub, right = '') => `<div class="hd"><div><p class="kick">${kick}</p><h2 class="ttl">${ttl}</h2>${sub != null ? `<p class="sub">${sub}</p>` : ''}</div>${right}</div>`;
 const boardHTML = c => `<h4>당첨 현황</h4>` + LD.prizes.map(p => { const ws = winnersOf(p.id);
-  return `<div class="b${c && c.status === 'done' && p.id === c.prize_id ? ' new' : ''}"><span><em>${esc(p.name)}</em><em>${ws.length}/${p.cnt}</em></span><div>${ws.map(w => { const pl = LD.players.get(w.player_id); return (pl && pl.num ? pad(pl.num) + ' ' : '') + esc(pname(w.player_id)); }).join(' · ') || '—'}</div></div>`; }).join('');
+  return `<div class="b${c && c.shownCount && p.id === c.prize_id ? ' new' : ''}"><span><em>${esc(p.name)}</em><em>${ws.length}/${p.cnt}</em></span><div>${ws.map(w => { const pl = LD.players.get(w.player_id); return (pl && pl.num ? pad(pl.num) + ' ' : '') + esc(pname(w.player_id)); }).join(' · ') || '—'}</div></div>`; }).join('');
 const barHTML = (t, w, v, win) => `<div class="bar${win ? ' win' : ''}" data-t="${t.id}" style="--c:${t.color}"><span class="tn">${t.name}<small>${t.members.length}명</small>${win ? '<span class="crown">Winner</span>' : ''}</span><div class="track"><i style="width:${w}%"></i></div><b class="v">${v.toFixed(1)}</b></div>`;
 
 let reelNums = { id: null, nums: [] };
@@ -50,25 +50,39 @@ function render() {
   const el = document.getElementById('stage'), S = LD.state;
   const b = battleInfo();
   if (S.phase === 'draw' && S.cur) {
-    const c = curInfo(), pr = prizeById(c.prize_id) || { name: '', cnt: 1 };
+    const c = curInfo(), pr = prizeById(c.prize_id) || { name: '', cnt: 1 }, n = c.picks.length;
     if (reelNums.id !== c.id) {
-      const won = new Set(LD.winners.map(w => w.player_id));
-      const nums = plist().filter(p => p.num && !p.absent && (!won.has(p.id) || p.id === c.player_id)).map(p => p.num);
-      reelNums = { id: c.id, nums: nums.length ? nums : [c.num] };
+      const won = new Set(LD.winners.map(w => w.player_id)), mine = new Set(c.picks.map(p => p.player_id));
+      const nums = plist().filter(p => p.num && !p.absent && (!won.has(p.id) || mine.has(p.id))).map(p => p.num);
+      reelNums = { id: c.id, nums: nums.length ? nums : c.picks.map(p => p.num) };
     }
-    return scene(el, 'draw:' + c.id, () => `<div class="scene draw"><div class="stagec"><div class="rays"></div>
-      <p class="kick">${pr.cnt > 1 ? `${pr.cnt}명 중 ${c.round}번째 추첨` : '단 한 분께 드립니다'}</p>
+    const kick = c.redraw ? '다시 추첨합니다' : n > 1 ? `${n}명을 한 번에 추첨합니다` : pr.cnt > 1 ? `${pr.cnt}명 중 ${c.round}번째 추첨` : '단 한 분께 드립니다';
+    return scene(el, 'draw:' + c.id, () => `<div class="scene draw${n > 1 ? ' many' : ''}"><div class="stagec"><div class="rays"></div>
+      <p class="kick">${kick}</p>
       <h2 class="prize">${esc(pr.name)}</h2>
-      <div class="hit">${picHTML(pr, 'photo')}<div class="reel" id="reel">00</div></div>
+      <div class="hit">${picHTML(pr, 'photo')}<div class="reel" id="reel">00</div><div class="multi" id="multi"></div></div>
       <div class="who" id="dwho"><span>과연 주인공은…</span></div></div><aside class="board" id="dboard"></aside></div>`, el => {
       photo(el);
       setH(el.querySelector('#dboard'), boardHTML(c));
       const root = el.firstElementChild;
-      if (c.status === 'done' && !root.classList.contains('rev')) {
-        root.classList.add('rev'); el.querySelector('#reel').textContent = pad(c.num);
-        el.querySelector('#dwho').innerHTML = `<em>Congratulations · 축하드립니다</em><b>${esc(pname(c.player_id))} 님</b>`;
-        if (tnow() - c.end < 4000) fireOnce('d' + c.id, () => { flash(); fx.show('big'); });
+      if (!c.shownCount) return;
+      if (!root.classList.contains('rev')) root.classList.add('rev');
+      if (n === 1) {
+        const p = c.picks[0], who = el.querySelector('#dwho');
+        if (who._done !== p.player_id) { who._done = p.player_id; el.querySelector('#reel').textContent = pad(p.num);
+          who.innerHTML = `<em>Congratulations · 축하드립니다</em><b>${esc(pname(p.player_id))} 님</b>`; }
+        if (tnow() - p.at < 4000) fireOnce('d' + c.id + ':0', () => { flash(); fx.show('big'); });
+        return;
       }
+      const box = el.querySelector('#multi');
+      c.picks.filter(p => p.shown).forEach(p => {
+        if (box.children.length > p.i) return;
+        box.insertAdjacentHTML('beforeend', `<div class="mcard"><span class="num">${pad(p.num)}</span><b>${esc(pname(p.player_id))}</b></div>`);
+        if (tnow() - p.at < 4000) fireOnce('d' + c.id + ':' + p.i, () => { flash(); fx.show(p.i === n - 1 ? 'big' : 'small'); });
+      });
+      const who = el.querySelector('#dwho');
+      const msg = c.status === 'done' ? '<em>Congratulations · 축하드립니다</em>' : '';
+      if (who._m !== msg) { who._m = msg; who.innerHTML = msg; }
     });
   }
   if (S.phase === 'battle') {
@@ -113,7 +127,7 @@ function render() {
   const c = LD.ready && LD.state.phase === 'draw' ? curInfo() : null;
   if (c && c.status === 'spin') {
     const e = Math.max(0, Math.min(1, (tnow() - c.start) / c.dur)), step = Math.floor(Math.pow(e, .45) * 46);
-    if (step !== loop.s) { loop.s = step; const ns = reelNums.nums; const n = e > .96 ? c.num : ns[Math.floor(Math.random() * ns.length)];
+    if (step !== loop.s) { loop.s = step; const ns = reelNums.nums; const n = e > .96 && c.picks.length === 1 ? c.picks[0].num : ns[Math.floor(Math.random() * ns.length)];
       const el = document.getElementById('reel');
       if (el) { el.textContent = pad(n); if (!RM) el.animate([{ transform: 'translateY(-40%)', filter: 'blur(6px)', opacity: .25 }, { transform: 'none', filter: 'blur(0)', opacity: 1 }], { duration: 70 + e * 330, easing: 'cubic-bezier(.2,.8,.3,1)' }); } }
   }

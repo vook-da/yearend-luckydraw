@@ -8,7 +8,7 @@ const LD_CFG = {
 const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TEAM_COLORS = ['#ff5964','#3ddc97','#f3d98b','#ff9f5a','#7cc6fe','#c9a7ff','#ff8fc7','#b7e36a','#5ee7df','#ffd166','#e4a0ff','#9fe0b8'];
 const TEAM_NAMES = 'ABCDEFGHIJKLMNOP';
-const ERR = {BAD_PW:'비밀번호가 맞지 않습니다.',CLOSED:'입장이 마감되었습니다.',EMPTY:'성함을 입력해 주세요.',SPINNING:'추첨이 끝난 뒤에 눌러 주세요.',FULL:'이 상품은 추첨이 끝났습니다.',NO_POOL:'추첨할 수 있는 번호가 없습니다.',NO_TEAM:'먼저 팀을 짜 주세요.',LIVE:'연타전이 진행 중입니다.',NOT_READY:'먼저 ‘대항전 화면’을 눌러 주세요.',NO_PRIZE:'상품을 찾을 수 없습니다.',TAKEN:'이미 다른 분이 고른 번호입니다.',NOT_FOUND:'성함과 번호가 맞는 참가 기록이 없습니다. 다시 확인해 주세요.',DUP_NAME:'같은 이름으로 이미 참여하신 기록이 있습니다.',BAD_NUM:'번호를 골라 주세요.'};
+const ERR = {BAD_PW:'비밀번호가 맞지 않습니다.',CLOSED:'입장이 마감되었습니다.',EMPTY:'성함을 입력해 주세요.',SPINNING:'추첨이 끝난 뒤에 눌러 주세요.',FULL:'이 상품은 추첨이 끝났습니다.',NO_POOL:'추첨할 수 있는 번호가 없습니다.',NO_TEAM:'먼저 팀을 짜 주세요.',LIVE:'연타전이 진행 중입니다.',NOT_READY:'먼저 ‘대항전 화면’을 눌러 주세요.',NO_PRIZE:'상품을 찾을 수 없습니다.',TAKEN:'이미 다른 분이 고른 번호입니다.',NOT_WINNER:'이 상품의 당첨자가 아닙니다.',NOT_FOUND:'성함과 번호가 맞는 참가 기록이 없습니다. 다시 확인해 주세요.',DUP_NAME:'같은 이름으로 이미 참여하신 기록이 있습니다.',BAD_NUM:'번호를 골라 주세요.'};
 const errMsg = e => { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return ERR[k]; return '연결이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.'; };
 
 const sb = window.supabase.createClient(LD_CFG.url, LD_CFG.key, { realtime: { params: { eventsPerSecond: 60 } } });
@@ -73,13 +73,19 @@ const prizeById = id => LD.prizes.find(p => p.id === id);
 function numMap() { const m = new Map(); for (const p of LD.players.values()) if (p.num) m.set(p.num, p); return m; }
 function curInfo() {
   const c = LD.state && LD.state.cur; if (!c) return null;
-  const end = c.start + c.dur;
-  return Object.assign({}, c, { end, status: tnow() < end ? 'spin' : 'done' });
+  const raw = c.picks || (c.player_id ? [{ player_id: c.player_id, num: c.num }] : []);
+  const gap = c.gap || 900, end = c.start + c.dur, t = tnow();
+  const picks = raw.map((p, i) => Object.assign({}, p, { i, at: end + i * gap, shown: t >= end + i * gap }));
+  const endAll = end + Math.max(0, picks.length - 1) * gap;
+  return Object.assign({}, c, { picks, end, endAll, shownCount: picks.filter(p => p.shown).length,
+    status: t < end ? 'spin' : t < endAll ? 'reveal' : 'done' });
 }
-/* 추첨이 도는 동안에는 이번 당첨자를 숨김 */
+/* 추첨 연출 중에는 아직 공개 안 된 당첨자를 숨김 */
 function shownWinners() {
   const c = curInfo();
-  return LD.winners.filter(w => !(c && c.status === 'spin' && w.player_id === c.player_id && w.prize_id === c.prize_id));
+  if (!c) return LD.winners;
+  const hidden = new Set(c.picks.filter(p => !p.shown).map(p => p.player_id));
+  return LD.winners.filter(w => !(w.prize_id === c.prize_id && hidden.has(w.player_id)));
 }
 const winnersOf = pid => shownWinners().filter(w => w.prize_id === pid);
 const myWins = id => shownWinners().filter(w => w.player_id === id).map(w => prizeById(w.prize_id)).filter(Boolean);
@@ -128,9 +134,9 @@ class FX {
   confetti(n) { this.fit(); const cols = ['#d9b25f', '#f3d98b', '#c1272d', '#1f8a5b', '#fbf6ec'];
     for (let i = 0; i < n; i++) this.ps.push({ k: 'c', x: Math.random() * this.w, y: -20 - Math.random() * this.h * .6, vx: (Math.random() - .5) * 1.4, vy: 1.4 + Math.random() * 2.4, l: 1, dc: .0025 + Math.random() * .003, c: cols[i % cols.length], r: 6 + Math.random() * 6, a: Math.random() * 6, va: (Math.random() - .5) * .25 });
     this.go(); }
-  show(level) { if (RM) return; const big = level === 'big', n = big ? 8 : 4;
+  show(level) { if (RM) return; const big = level === 'big', n = big ? 8 : level === 'small' ? 2 : 4;
     for (let i = 0; i < n; i++) this.launch(i * (big ? 340 : 420) + Math.random() * 160, .12 + Math.random() * .76, .12 + Math.random() * .3);
-    this.confetti(big ? 160 : 90); }
+    this.confetti(big ? 160 : level === 'small' ? 40 : 90); }
   go() { if (this.on) return; this.on = true; const step = () => { this.frame(); if (this.ps.length || this.rk.length) requestAnimationFrame(step); else { this.on = false; this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.c.width, this.c.height); } }; requestAnimationFrame(step); }
   frame() {
     this.fit(); const x = this.x; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.clearRect(0, 0, this.w, this.h);

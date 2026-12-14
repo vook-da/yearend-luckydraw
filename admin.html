@@ -94,13 +94,13 @@ function render() {
   if (!PW) return loginView();
   if (!LD.ready) return setH(root, '<p class="note" style="padding:24px">불러오는 중…</p>');
   const S = LD.state, c = curInfo(), b = battleInfo(), ts = teams(), nm = numMap();
-  const spinning = c && c.status === 'spin', live = ['count', 'go', 'tally'].includes(b.status);
+  const spinning = c && c.status !== 'done', live = ['count', 'go', 'tally'].includes(b.status);
   const won = new Set(LD.winners.map(w => w.player_id));
   const pool = plist().filter(p => p.num && !p.absent && !won.has(p.id)).length;
   const ps = plist(), dis = busy ? 'disabled' : '';
   document.getElementById('phase').textContent = '지금: ' + (PH[S.phase] || S.phase) + (S.open ? ' · 입장 받는 중' : '');
   if (b.status === 'tally' && Date.now() - lastFinish > 800) { lastFinish = Date.now(); sb.rpc('ld_battle_finish').then(() => {}); }
-  const lastP = c && LD.players.get(c.player_id), lastPr = c && prizeById(c.prize_id);
+  const lastPr = c && prizeById(c.prize_id), lastWins = c ? LD.winners.filter(w => w.prize_id === c.prize_id) : [];
   const bw = b.status === 'done' && ts.find(t => t.id === b.winner);
   const prizeRows = editing ? `<div id="edit">${editing.map((p, i) => `<div class="ed" data-i="${i}"><input class="f" data-k="name" value="${esc(p.name)}" placeholder="상품 이름"><input class="f" data-k="cnt" type="number" min="1" value="${p.cnt}"><input class="f" data-k="img" value="${esc(p.img || '')}" placeholder="img/파일이름.jpg"><button class="btn2 sm" data-act="edDel" data-i="${i}" type="button" aria-label="삭제">✕</button></div>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="edAdd">+ 상품 추가</button><span style="flex:1"></span><button class="btn2" data-act="edCancel">취소</button><button class="btn" data-act="edSave" ${dis}>저장</button></div>
@@ -109,7 +109,7 @@ function render() {
       return `<div class="prow"><div class="th">${p.img && !badImg.has(p.img) ? `<img src="${esc(p.img)}" alt="" data-src="${esc(p.img)}">` : ''}</div>
         <div><div class="nm">${esc(p.name)}</div><div class="w">${ws.map(w => { const pl = LD.players.get(w.player_id); return (pl && pl.num ? pad(pl.num) + ' ' : '') + esc(pname(w.player_id)); }).join(', ') || '&nbsp;'}</div></div>
         <span class="cnt">${ws.length}/${p.cnt}</span>
-        <button class="btn" data-act="draw" data-id="${p.id}" ${ws.length >= p.cnt || spinning || live || !pool || busy ? 'disabled' : ''}>추첨</button></div>`; }).join('');
+        <button class="btn" data-act="draw" data-id="${p.id}" ${ws.length >= p.cnt || spinning || live || !pool || busy ? 'disabled' : ''}>${p.cnt - ws.length > 1 ? `${p.cnt - ws.length}명 추첨` : '추첨'}</button></div>`; }).join('');
 
   setH(root, `<div class="wrap"><div>
   <div class="card">
@@ -133,9 +133,10 @@ function render() {
     <h3>상품 추첨 <small>당첨되신 분은 다음 추첨에서 제외</small></h3>
     ${prizeRows}
     ${!editing && spinning ? `<div class="result">추첨 중입니다…</div>` : ''}
-    ${!editing && c && !spinning && lastP ? `<div class="result">방금 당첨: <b>${pad(c.num)}번 ${esc(lastP.name)}</b> — ${esc(lastPr ? lastPr.name : '')}
-      <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="redrawSkip" ${dis}>다시 뽑기 · 이 상품에서만 제외</button><button class="btn2 sm" data-act="redraw" ${dis}>자리에 안 계심 · 불참 처리하고 다시 뽑기</button></div>
-      <p class="note" style="margin-top:6px">‘이 상품에서만 제외’는 다른 상품 추첨과 연타전에는 그대로 참여합니다.</p></div>` : ''}
+    ${!editing && c && !spinning && lastPr && lastWins.length ? `<div class="result"><b>${esc(lastPr.name)}</b> 당첨자 · 다시 뽑아야 하는 분만 골라 주세요
+      ${lastWins.map(w => { const pl = LD.players.get(w.player_id); return `<div class="row" style="margin-top:8px;justify-content:space-between"><span><b>${pl && pl.num ? pad(pl.num) : '—'}</b> ${esc(pname(w.player_id))}</span>
+        <span class="row" style="gap:6px"><button class="btn2 sm" data-act="redraw" data-mode="skip" data-pid="${w.player_id}" ${dis}>이 상품만 제외하고 다시</button><button class="btn2 sm" data-act="redraw" data-mode="absent" data-pid="${w.player_id}" ${dis}>불참 처리하고 다시</button></span></div>`; }).join('')}
+      <p class="note" style="margin-top:8px">‘이 상품만 제외’는 다른 상품 추첨과 연타전에 그대로 참여합니다. 다시 뽑으면 그 한 명만 새로 추첨합니다.</p></div>` : ''}
     ${!editing && !pool && !spinning ? `<p class="note">추첨할 수 있는 번호가 없습니다.</p>` : ''}
     ${!editing ? `<div class="row" style="margin-top:12px"><button class="btn2 sm" data-act="edOpen" ${spinning ? 'disabled' : ''}>상품 이름·수량·사진 바꾸기</button></div>` : ''}
   </div>
@@ -205,8 +206,7 @@ root.addEventListener('click', e => {
   if (a === 'open') act('ld_host_state', { p_patch: S.open ? { open: false } : { open: true, phase: 'lobby' } });
   if (a === 'lobby') act('ld_host_state', { p_patch: { phase: 'lobby' } });
   if (a === 'draw') act('ld_host_draw', { p_prize: +bt.dataset.id });
-  if (a === 'redraw') act('ld_host_redraw', { p_mode: 'absent' });
-  if (a === 'redrawSkip') act('ld_host_redraw', { p_mode: 'skip' });
+  if (a === 'redraw') act('ld_host_redraw', { p_player: bt.dataset.pid, p_mode: bt.dataset.mode });
   if (a === 'teams') act('ld_host_teams', {}, '팀을 새로 짰습니다');
   if (a === 'ready') act('ld_host_battle', { p_action: 'ready' });
   if (a === 'go') act('ld_host_battle', { p_action: 'go' });

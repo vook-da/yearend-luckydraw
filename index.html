@@ -84,12 +84,14 @@ function render() {
   const b = battleInfo();
   if (S.phase === 'draw' && S.cur) {
     const c = curInfo(), pr = prizeById(c.prize_id) || { name: '' };
-    if (c.status === 'spin') return W('spin:' + c.id + hk, () => top() + center('', '', `<p class="ph-p">지금 추첨 중입니다</p><h2 class="ph-h">${esc(pr.name)}</h2><div class="ph-reel" id="preel">${pad(me.num)}</div><p class="ph-p">내 번호 ${pad(me.num)}번… 과연?</p>`) + mine());
-    const win = c.player_id === me.id;
-    if (win && tnow() - c.end < 8000) fireOnce('d' + c.id, () => { fx.show('big'); buzz(); });
-    return W('res:' + c.id + hk, () => top() + `<div class="ph-body"><div class="ph-c">${win
+    const myPick = c.picks.find(p => p.player_id === me.id);
+    const ready = myPick ? myPick.shown : c.status === 'done';
+    if (!ready) return W('spin:' + c.id + hk, () => top() + center('', '', `<p class="ph-p">${c.redraw ? '다시 추첨 중입니다' : '지금 추첨 중입니다'}${c.picks.length > 1 ? ` · ${c.picks.length}명` : ''}</p><h2 class="ph-h">${esc(pr.name)}</h2><div class="ph-reel" id="preel">${pad(me.num)}</div><p class="ph-p">내 번호 ${pad(me.num)}번… 과연?</p>`) + mine());
+    if (myPick && tnow() - myPick.at < 8000) fireOnce('d' + c.id, () => { fx.show('big'); buzz(); });
+    const list = c.picks.map(p => `${pad(p.num)}번 ${esc(pname(p.player_id))}`).join('<br>');
+    return W('res:' + c.id + hk, () => top() + `<div class="ph-body"><div class="ph-c">${myPick
       ? `<div class="ph-win"><div class="k">Congratulations</div>${picHTML(pr, 'pic')}<div class="h">축하드립니다!</div><div class="p">${esc(pr.name)}에 당첨되셨습니다</div></div>`
-      : `<p class="ph-p">${esc(pr.name)}</p><h2 class="ph-h">${pad(c.num)}번 ${esc(pname(c.player_id))} 님 당첨</h2><p class="ph-p">다음 기회를 노려 주세요!</p>`}</div>${mine()}</div>`, el => photo(el));
+      : `<p class="ph-p">${esc(pr.name)}</p><h2 class="ph-h">${list} 님 당첨</h2><p class="ph-p">다음 기회를 노려 주세요!</p>`}</div>${mine()}</div>`, el => photo(el));
   }
   if (S.phase === 'battle') {
     if (!t) return W('bno' + hk, () => top() + center('아직 팀이 없습니다', '진행자가 팀을 다시 편성하면 배정됩니다.'));
@@ -114,7 +116,7 @@ function render() {
   if (c && c.status === 'spin') {
     const e = Math.max(0, Math.min(1, (tnow() - c.start) / c.dur)), step = Math.floor(Math.pow(e, .45) * 46);
     if (step !== loop.s) { loop.s = step; const el = document.getElementById('preel');
-      if (el) { const ns = [...numMap().keys()]; el.textContent = pad(e > .96 ? c.num : ns[Math.floor(Math.random() * ns.length)] || c.num);
+      if (el) { const ns = [...numMap().keys()]; el.textContent = pad(e > .96 && c.picks.length === 1 ? c.picks[0].num : ns[Math.floor(Math.random() * ns.length)] || c.picks[0].num);
         if (!RM) el.animate([{ transform: 'translateY(-40%)', filter: 'blur(6px)', opacity: .25 }, { transform: 'none', filter: 'blur(0)', opacity: 1 }], { duration: 70 + e * 330 }); } }
   }
   requestAnimationFrame(loop);
