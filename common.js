@@ -37,21 +37,18 @@ async function ldLoad() {
     return true;
   } catch (e) { console.warn('load', e); return false; }
 }
-function upsert(arr, row) { const i = arr.findIndex(x => x.id === row.id); if (i < 0) arr.push(row); else arr[i] = row; }
 /* 참가자 목록은 실시간 방송 대신 짧은 주기로 읽어 옴 (무료 요금제 초당 메시지 한도 보호) */
 async function ldLoadPlayers() {
   try { const p = await sb.from('ld_players').select('*'); if (p.error) throw p.error; LD.players = new Map(p.data.map(r => [r.id, r])); emit(); }
   catch (e) { console.warn('players', e); }
 }
 function ldLive(playersMs) {
-  sb.channel('ld-all')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ld_state' }, e => { if (e.new && e.new.id) { LD.state = normState(e.new); emit(); } })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ld_prizes' }, e => {
-      if (e.eventType === 'DELETE') LD.prizes = LD.prizes.filter(x => x.id !== e.old.id); else upsert(LD.prizes, e.new);
-      LD.prizes.sort((a, b) => a.sort - b.sort); emit(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ld_winners' }, e => {
-      if (e.eventType === 'DELETE') LD.winners = LD.winners.filter(x => x.id !== e.old.id); else upsert(LD.winners, e.new);
-      LD.winners.sort((a, b) => a.id - b.id); emit(); })
+  /* 진행 상태 한 줄만 실시간으로 받고, 바뀔 때마다 나머지를 다시 읽음 (접속자가 몰리지 않게 조금씩 시차) */
+  let reloadT = null;
+  sb.channel('ld-state')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ld_state' }, e => {
+      if (e.new && e.new.id) { LD.state = normState(e.new); emit(); }
+      clearTimeout(reloadT); reloadT = setTimeout(ldLoad, 150 + Math.random() * 600); })
     .subscribe(st => { if (st === 'SUBSCRIBED') ldLoad(); });
   ldLoad();
   setInterval(ldLoad, LD_CFG.poll);
