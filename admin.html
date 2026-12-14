@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>럭키드로우 · 진행자</title>
+<title>진행자 · 2026 교보문고 출판콘텐츠사업단 럭키드로우</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css?v=20261214c" rel="stylesheet">
+<link href="common.css?v=20261214g" rel="stylesheet">
 <style>
 body{background:#f5efe3}
 .top{background:var(--red);color:var(--ivory);padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:3px double var(--gold)}
@@ -55,12 +55,12 @@ tr.ab td{opacity:.45}
 </style>
 </head>
 <body>
-<header class="top"><h1><i>Merry Christmas</i>럭키드로우 진행자 화면</h1><span class="ph" id="phase"></span></header>
+<header class="top"><h1><i>Merry Christmas</i>2026 교보문고 출판콘텐츠사업단 럭키드로우 · 진행자</h1><span class="ph" id="phase"></span></header>
 <div id="root"></div>
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js?v=20261214c"></script>
+<script src="common.js?v=20261214g"></script>
 <script>
 {
 let PW = null; try { PW = sessionStorage.getItem('ld_pw'); } catch (e) {}
@@ -100,16 +100,17 @@ function render() {
   const ps = plist(), dis = busy ? 'disabled' : '';
   document.getElementById('phase').textContent = '지금: ' + (PH[S.phase] || S.phase) + (S.open ? ' · 입장 받는 중' : '');
   if (b.status === 'tally' && Date.now() - lastFinish > 800) { lastFinish = Date.now(); sb.rpc('ld_battle_finish').then(() => {}); }
-  const lastPr = c && prizeById(c.prize_id), lastWins = c ? LD.winners.filter(w => w.prize_id === c.prize_id) : [];
+  const SW = shownWinners();  /* 큰 화면과 같은 타이밍으로만 공개 */
+  const lastPr = c && prizeById(c.prize_id), lastWins = c ? SW.filter(w => w.prize_id === c.prize_id) : [];
   const bw = b.status === 'done' && ts.find(t => t.id === b.winner);
   const prizeRows = editing ? `<div id="edit">${editing.map((p, i) => `<div class="ed" data-i="${i}"><input class="f" data-k="name" value="${esc(p.name)}" placeholder="상품 이름"><input class="f" data-k="cnt" type="number" min="1" value="${p.cnt}"><input class="f" data-k="img" value="${esc(p.img || '')}" placeholder="img/파일이름.jpg"><button class="btn2 sm" data-act="edDel" data-i="${i}" type="button" aria-label="삭제">✕</button></div>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="edAdd">+ 상품 추가</button><span style="flex:1"></span><button class="btn2" data-act="edCancel">취소</button><button class="btn" data-act="edSave" ${dis}>저장</button></div>
       <p class="note">사진은 GitHub 저장소의 img 폴더에 올린 파일 이름을 적어 주세요. 정사각형 600×600 정도면 충분합니다. 비워 두면 사진 없이 나옵니다.</p></div>`
-    : LD.prizes.map(p => { const ws = LD.winners.filter(w => w.prize_id === p.id);
+    : LD.prizes.map(p => { const ws = SW.filter(w => w.prize_id === p.id), real = LD.winners.filter(w => w.prize_id === p.id).length;
       return `<div class="prow"><div class="th">${p.img && !badImg.has(p.img) ? `<img src="${esc(p.img)}" alt="" data-src="${esc(p.img)}">` : ''}</div>
         <div><div class="nm">${esc(p.name)}</div><div class="w">${ws.map(w => { const pl = LD.players.get(w.player_id); return (pl && pl.num ? pad(pl.num) + ' ' : '') + esc(pname(w.player_id)); }).join(', ') || '&nbsp;'}</div></div>
         <span class="cnt">${ws.length}/${p.cnt}</span>
-        <button class="btn" data-act="draw" data-id="${p.id}" ${ws.length >= p.cnt || spinning || live || !pool || busy ? 'disabled' : ''}>${p.cnt - ws.length > 1 ? `${p.cnt - ws.length}명 추첨` : '추첨'}</button></div>`; }).join('');
+        <button class="btn" data-act="draw" data-id="${p.id}" ${real >= p.cnt || spinning || live || !pool || busy ? 'disabled' : ''}>${p.cnt - real > 1 ? `${p.cnt - real}명 추첨` : '추첨'}</button></div>`; }).join('');
 
   setH(root, `<div class="wrap"><div>
   <div class="card">
@@ -132,7 +133,7 @@ function render() {
   <div class="card g">
     <h3>상품 추첨 <small>당첨되신 분은 다음 추첨에서 제외</small></h3>
     ${prizeRows}
-    ${!editing && spinning ? `<div class="result">추첨 중입니다…</div>` : ''}
+    ${!editing && spinning ? `<div class="result"><b>두구두구… 큰 화면과 같이 공개됩니다</b>${c.picks.filter(p => p.shown).map(p => `<div style="margin-top:6px;font-size:15px"><b>${pad(p.num)}</b> ${esc(pname(p.player_id))}</div>`).join('')}</div>` : ''}
     ${!editing && c && !spinning && lastPr && lastWins.length ? `<div class="result"><b>${esc(lastPr.name)}</b> 당첨자 · 다시 뽑아야 하는 분만 골라 주세요
       ${lastWins.map(w => { const pl = LD.players.get(w.player_id); return `<div class="row" style="margin-top:8px;justify-content:space-between"><span><b>${pl && pl.num ? pad(pl.num) : '—'}</b> ${esc(pname(w.player_id))}</span>
         <span class="row" style="gap:6px"><button class="btn2 sm" data-act="redraw" data-mode="skip" data-pid="${w.player_id}" ${dis}>이 상품만 제외하고 다시</button><button class="btn2 sm" data-act="redraw" data-mode="absent" data-pid="${w.player_id}" ${dis}>불참 처리하고 다시</button></span></div>`; }).join('')}
@@ -150,6 +151,7 @@ function render() {
     ${ts.length && ps.some(p => !p.absent && (p.team === null || p.team === undefined)) ? `<p class="note" style="color:var(--red);font-weight:700">팀이 없는 분이 ${ps.filter(p => !p.absent && (p.team === null || p.team === undefined)).length}명 있습니다 (팀 편성 뒤에 들어오신 분). 대항전 전에 ‘팀 다시 짜기’를 눌러 주세요.</p>` : ''}
     ${ts.length ? `<div class="tchips">${ts.map(t => `<span class="tchip" style="--c:${t.color}">${t.name} ${t.members.length}명</span>`).join('')}</div>` : ''}
     <p class="note">${{ idle: '4명씩 랜덤으로 나누고, 남는 인원은 몇 팀에 한 명씩 더 붙습니다. 1인 평균 연타 수로 승부를 냅니다.', ready: '참가자 폰에 소속 팀이 떠 있습니다. 준비되면 ‘시작!’을 눌러 주세요.', count: '카운트다운 중…', go: '연타 중 (15초)', tally: '집계 중…', done: bw ? `${bw.name} 우승 — ${LD_CFG.battlePrize}` : '' }[b.status] || ''}</p>
+    ${b.status === 'done' && (b.top || []).length ? `<div class="result"><b>연타왕 TOP 3</b>${b.top.map((x, i) => `<div style="margin-top:4px">${i + 1}위 · ${x.taps}회 · ${teamLabel(x.team)} · ${esc(x.name)}</div>`).join('')}</div>` : ''}
   </div>
   <div class="card g">
     <h3>마무리</h3>
@@ -167,7 +169,7 @@ function render() {
   <div class="card g">
     <h3>참가자 <small>${ps.length}명 · 흐리게 보이는 분은 불참 처리</small></h3>
     <table><thead><tr><th>번호</th><th>성함</th><th>팀</th><th>당첨</th><th></th></tr></thead><tbody>
-    ${ps.sort((a, b) => (a.num || 999) - (b.num || 999)).map(p => { const t = ts.find(x => x.id === p.team); const w = LD.winners.filter(x => x.player_id === p.id).map(x => prizeById(x.prize_id)).filter(Boolean);
+    ${ps.sort((a, b) => (a.num || 999) - (b.num || 999)).map(p => { const t = ts.find(x => x.id === p.team); const w = SW.filter(x => x.player_id === p.id).map(x => prizeById(x.prize_id)).filter(Boolean);
       return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}${p.proxy ? ' <span class="tag2" style="--c:#e8dcc4">대리</span>' : ''}${p.demo ? ' <span class="tag2" style="--c:#d6eadf">가상</span>' : ''}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
       <td style="white-space:nowrap"><button class="btn2 sm" data-act="${p.absent ? 'present' : 'absent'}" data-id="${p.id}" ${dis}>${p.absent ? '복귀' : '불참'}</button> <button class="btn2 sm" data-act="del" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="note">아직 들어온 분이 없습니다.</td></tr>'}
     </tbody></table>
@@ -229,7 +231,7 @@ root.addEventListener('click', e => {
 
 const safe = () => { const f = document.activeElement; if (f && f.closest && f.closest('#edit, #total, #px')) return; render(); };
 onLD(safe);
-setInterval(safe, 500);
+setInterval(safe, 250);
 ldLive(1500, 2000);
 }
 </script>

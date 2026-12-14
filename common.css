@@ -1,4 +1,4 @@
-/* 출판콘텐츠사업단 연말 럭키드로우 · 공통 스타일 */
+/* 2026 교보문고 출판콘텐츠사업단 럭키드로우 · 공통 스타일 */
 :root{--pine:#0e3b2c;--pine2:#08241b;--red:#b3202a;--red2:#8a1820;--gold:#d9b25f;--gold2:#f3d98b;--ivory:#fbf6ec;--ink:#221a14;--mute:#7a6a5a;--line:#e2d6c0}
 *{box-sizing:border-box;min-width:0;border-radius:0}
 html,body{margin:0}
@@ -48,12 +48,14 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .rays{position:absolute;left:50%;top:52%;width:170%;aspect-ratio:1;translate:-50% -50%;background:repeating-conic-gradient(from 0deg,#f3d98b26 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);animation:spin 5s linear infinite;opacity:.55;transition:opacity 1s}
 .rev .rays{animation-duration:30s;opacity:1}
 .prize{position:relative;margin:6px 0 0;font:900 clamp(26px,3.2vw,56px)/1.15 "Noto Serif KR",serif;color:var(--gold2)}
-.hit{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(20px,3.5vw,64px)}
-.photo{display:none;position:relative;width:clamp(130px,15vw,300px);aspect-ratio:1;background:#fff;padding:8px;box-shadow:0 0 0 1px var(--gold),0 0 0 7px #08241b,0 0 0 8px var(--gold2),0 18px 40px #0007}
+.hit{position:relative;display:flex;align-items:center;justify-content:center}
+.prize.q{font-size:clamp(20px,2vw,34px);color:#fbf6ec99;font-weight:700}
+.prize.on{animation:rise 1s cubic-bezier(.2,.8,.2,1) both}
+.photo{display:block;position:relative;flex:none;width:0;margin-right:0;opacity:0;aspect-ratio:1;background:#fff;padding:0;overflow:hidden;transition:width .9s cubic-bezier(.2,.8,.2,1),margin .9s cubic-bezier(.2,.8,.2,1),padding .9s;box-shadow:0 0 0 1px var(--gold),0 0 0 7px #08241b,0 0 0 8px var(--gold2),0 18px 40px #0007}
 .photo img{display:block;width:100%;height:100%;object-fit:cover}
-.rev .photo.has{display:block;animation:photoIn 1.2s .45s cubic-bezier(.2,1.35,.35,1) both}
+.fin .photo.has{width:clamp(170px,19vw,380px);margin:18px clamp(24px,3.5vw,64px) 18px 0;padding:9px;opacity:1;overflow:visible;animation:photoIn 1.3s .2s cubic-bezier(.2,1.35,.35,1) both}
 @keyframes photoIn{from{opacity:0;transform:translateX(-40px) rotate(-12deg) scale(.6)}to{opacity:1;transform:rotate(-3deg)}}
-.rev .photo.has{transform:rotate(-3deg)}
+.fin .photo.has{transform:rotate(-3deg)}
 .reel{position:relative;font:900 clamp(120px,16vw,300px)/1 "Playfair Display",serif;color:#fff;text-shadow:0 0 30px #f3d98b44;margin:4px 0}
 .draw:not(.rev) .reel{animation:jit .12s linear infinite}
 @keyframes jit{50%{transform:translateX(1px)}}
@@ -62,7 +64,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @keyframes glow{50%{text-shadow:0 0 50px #f3d98bcc,0 0 110px #e6394666}}
 .multi{display:none;gap:clamp(12px,1.4vw,26px);flex-wrap:wrap;justify-content:center;align-items:center;max-width:100%}
 .many.rev .reel{display:none}.many.rev .multi{display:flex}
-.many .photo{width:clamp(110px,11vw,220px)}
+.many.fin .photo.has{width:clamp(150px,15vw,300px)}
 .mcard{min-width:clamp(118px,10vw,190px);padding:.55em 1em .75em;text-align:center;font-size:clamp(14px,1.25vw,24px);background:linear-gradient(160deg,#c42a34,#8a1820);border:1px solid var(--gold);box-shadow:0 0 0 4px #08241b,0 0 0 5px #d9b25f88,0 14px 30px #0006;animation:mcIn .9s cubic-bezier(.2,1.5,.35,1) both}
 .mcard .num{display:block;font:900 3.1em/1 "Playfair Display",serif;color:var(--gold2);text-shadow:0 0 24px #f3d98b66}
 .mcard b{display:block;font:900 1.15em "Noto Serif KR",serif;margin-top:.25em;white-space:nowrap}
@@ -85,7 +87,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .cnt2{align-items:center;justify-content:center;text-align:center}
 .cd{font:900 clamp(160px,24vw,420px)/1 "Playfair Display",serif;color:var(--gold2);text-shadow:0 0 60px #f3d98b66}
 .bars{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.2vh,16px);font-size:clamp(15px,1.4vw,26px)}
-.bar{display:grid;grid-template-columns:8em minmax(0,1fr) 4em;gap:14px;align-items:center;transition:opacity .6s}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 4em;gap:14px;align-items:center;transition:opacity .6s}
 .bar .tn{font:900 1em "Noto Serif KR",serif;font-size:1.15em;color:var(--c);display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .bar .tn small{font:500 .55em Pretendard,sans-serif;color:var(--ivory);opacity:.7}
 .track{position:relative;height:1.5em;background:#ffffff10;border:1px solid #ffffff1f;overflow:hidden}
@@ -98,6 +100,21 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @keyframes grow{from{width:0}}
 .bar.win .track{box-shadow:0 0 0 2px var(--gold2),0 0 28px #f3d98b88}
 .crown{font:italic 600 .6em "Playfair Display",serif;color:#2b1f05;background:var(--gold2);padding:0 6px;align-self:center}
+.mvp{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;font-size:clamp(13px,1.1vw,20px);animation:sceneIn .8s 1.4s both}
+.mvp .mh{display:flex;flex-direction:column;justify-content:center;padding-right:8px}
+.mvp .mh b{font:900 1.3em "Noto Serif KR",serif;color:var(--gold2)}
+.mvp .mh em{font:italic 600 .9em "Playfair Display",serif;opacity:.8}
+.mv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:.55em .9em;background:#00000033;border-top:3px solid var(--m)}
+.mv .rk{grid-row:span 2;font:900 1.9em/1 "Playfair Display",serif;color:var(--m)}
+.mv .t{font:900 1.35em/1.1 "Playfair Display",serif}
+.mv .t small{font:600 .55em Pretendard,sans-serif;opacity:.8;margin-left:3px}
+.mv .w{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-mvp{width:100%;background:#fff;border-top:3px solid var(--gold);padding:12px 14px;text-align:left;font-size:14px}
+.ph-mvp h4{margin:0 0 6px;font:900 15px "Noto Serif KR",serif;color:var(--red2)}
+.ph-mvp div{display:flex;gap:8px;padding:4px 0;border-top:1px dashed #e2d6c0}
+.ph-mvp div:first-of-type{border-top:0}
+.ph-mvp div.me{font-weight:800;color:var(--red2)}
+.ph-mvp b{width:2.6em;flex:none}
 .tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(220px,18vw,340px),1fr));gap:12px;align-content:start;font-size:clamp(14px,1.1vw,19px)}
 .tag{background:var(--ivory);color:var(--ink);padding:.9em 1em;border-left:6px solid var(--red);animation:sceneIn .8s both;animation-delay:calc(var(--i)*110ms + .3s)}
 .tag:nth-child(even){border-left-color:#1f7a55}

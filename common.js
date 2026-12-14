@@ -1,4 +1,4 @@
-/* 출판콘텐츠사업단 연말 럭키드로우 · 공통 스크립트 */
+/* 2026 교보문고 출판콘텐츠사업단 럭키드로우 · 공통 스크립트 */
 const LD_CFG = {
   url: 'https://icpntahtvtcupejdmqux.supabase.co',
   key: 'sb_publishable_1O9c8O1iDUfkTQNSZB8LDA_C-lU4LjH',
@@ -7,7 +7,8 @@ const LD_CFG = {
 };
 const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TEAM_COLORS = ['#ff5964','#3ddc97','#f3d98b','#ff9f5a','#7cc6fe','#c9a7ff','#ff8fc7','#b7e36a','#5ee7df','#ffd166','#e4a0ff','#9fe0b8'];
-const TEAM_NAMES = 'ABCDEFGHIJKLMNOP';
+const TEAM_NAMES = '출판콘텐츠사업단교보문고북다';  /* 팀 이름: ‘출’팀, ‘판’팀, ‘콘’팀 … */
+const teamLabel = k => `‘${TEAM_NAMES[k % TEAM_NAMES.length]}’팀`;
 const ERR = {BAD_PW:'비밀번호가 맞지 않습니다.',CLOSED:'입장이 마감되었습니다.',EMPTY:'성함을 입력해 주세요.',SPINNING:'추첨이 끝난 뒤에 눌러 주세요.',FULL:'이 상품은 추첨이 끝났습니다.',NO_POOL:'추첨할 수 있는 번호가 없습니다.',NO_TEAM:'먼저 팀을 짜 주세요.',LIVE:'연타전이 진행 중입니다.',NOT_READY:'먼저 ‘대항전 화면’을 눌러 주세요.',NO_PRIZE:'상품을 찾을 수 없습니다.',TAKEN:'이미 다른 분이 고른 번호입니다.',NOT_WINNER:'이 상품의 당첨자가 아닙니다.',NOT_FOUND:'성함과 번호가 맞는 참가 기록이 없습니다. 다시 확인해 주세요.',DUP_NAME:'같은 이름으로 이미 참여하신 기록이 있습니다.',BAD_NUM:'번호를 골라 주세요.'};
 const errMsg = e => { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return ERR[k]; return '연결이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.'; };
 
@@ -93,7 +94,8 @@ function curInfo() {
 function shownWinners() {
   const c = curInfo();
   if (!c) return LD.winners;
-  const hidden = new Set(c.picks.filter(p => !p.shown).map(p => p.player_id));
+  /* 번호가 전부 공개되기 전까지는 이번 당첨자와 상품을 숨김 */
+  const hidden = c.status === 'done' ? new Set() : new Set(c.picks.map(p => p.player_id));
   return LD.winners.filter(w => !(w.prize_id === c.prize_id && hidden.has(w.player_id)));
 }
 const winnersOf = pid => shownWinners().filter(w => w.prize_id === pid);
@@ -107,7 +109,7 @@ function battleInfo() {
 function teams() {
   const m = new Map();
   for (const p of plist()) if (p.team !== null && p.team !== undefined) { if (!m.has(p.team)) m.set(p.team, []); m.get(p.team).push(p); }
-  return [...m.keys()].sort((a, b) => a - b).map(k => ({ id: k, name: TEAM_NAMES[k % TEAM_NAMES.length] + '팀', color: TEAM_COLORS[k % TEAM_COLORS.length], members: m.get(k) }));
+  return [...m.keys()].sort((a, b) => a - b).map(k => ({ id: k, name: teamLabel(k), color: TEAM_COLORS[k % TEAM_COLORS.length], members: m.get(k) }));
 }
 function teamScores() {
   return teams().map(t => { const live = t.members.filter(p => !p.absent && !p.proxy); const sum = live.reduce((a, p) => a + p.taps, 0); return { t, sum, avg: live.length ? sum / live.length : 0 }; })
