@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>럭키드로우 · 진행자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<link href="common.css" rel="stylesheet">
+<style>
+body{background:#f5efe3}
+.top{background:var(--red);color:var(--ivory);padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:3px double var(--gold)}
+.top h1{margin:0;font:900 19px/1.2 "Noto Serif KR",serif}
+.top h1 i{font:italic 600 16px "Playfair Display",serif;color:var(--gold2);margin-right:8px}
+.top .ph{margin-left:auto;font-size:13px;background:#00000030;padding:4px 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fffdf8;border:1px solid var(--line);border-top:3px solid var(--red);padding:16px;margin-bottom:16px}
+.card.g{border-top-color:#1f7a55}
+.card h3{margin:0 0 12px;font:700 16px "Noto Serif KR",serif;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 small{font:500 12px Pretendard,sans-serif;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--red);color:#fff;font-weight:700}.btn:hover:not(:disabled){background:var(--red2)}
+.btn2{background:transparent;color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}.btn2:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--gold)}
+.btn3{background:var(--gold);color:#2b1f05;font-weight:800}.btn3:hover:not(:disabled){background:var(--gold2)}
+.sm{min-height:32px;padding:0 10px;font-size:12px}
+.stat{font-size:13px;color:var(--mute)}
+.stat b{color:var(--ink);font:700 24px "Playfair Display",serif;margin:0 3px}
+.prow{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--line)}
+.prow:first-of-type{border-top:0;padding-top:0}
+.prow .th{width:44px;height:44px;background:#efe6d6;overflow:hidden}
+.prow .th img{width:100%;height:100%;object-fit:cover;display:block}
+.prow .nm{font-weight:700;font-size:14px}
+.prow .w{font-size:12px;color:var(--mute)}
+.cnt{font:700 15px "Playfair Display",serif;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0;line-height:1.6}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tchip{font-size:12px;padding:2px 8px;color:#151515;font-weight:700;background:var(--c)}
+.result{margin-top:12px;padding:12px;background:#fbf1d6;border-left:3px solid var(--gold);font-size:13px}
+input.f{min-height:38px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 8px;font-size:15px;width:100%}
+.ed{display:grid;grid-template-columns:minmax(0,1.4fr) 60px minmax(0,1fr) 34px;gap:6px;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td .tag2{font-size:11px;padding:1px 6px;background:var(--c,#eee);font-weight:700}
+tr.ab td{opacity:.45}
+.links input{font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:#fff;padding:10px 16px;font-size:14px;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+.login{max-width:360px;margin:12vh auto;background:#fffdf8;border:1px solid var(--line);border-top:3px solid var(--red);padding:24px}
+.login h2{margin:0 0 14px;font:900 22px "Noto Serif KR",serif}
+.phase{font:700 13px Pretendard;padding:2px 8px;background:var(--pine);color:var(--gold2)}
+</style>
+</head>
+<body>
+<header class="top"><h1><i>Merry Christmas</i>럭키드로우 진행자 화면</h1><span class="ph" id="phase"></span></header>
+<div id="root"></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="common.js"></script>
+<script>
+{
+let PW = null; try { PW = sessionStorage.getItem('ld_pw'); } catch (e) {}
+let editing = null, resetArm = 0, busy = false, lastFinish = 0;
+const root = document.getElementById('root');
+const badImg = new Set();
+root.addEventListener('error', e => { if (e.target.tagName === 'IMG') { badImg.add(e.target.dataset.src); e.target.remove(); } }, true);
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+async function act(name, args, ok) { if (busy) return; busy = true; render(); try { await rpc(name, Object.assign({ p_pw: PW }, args || {})); if (ok) toast(ok); await ldLoad(); } catch (e) { toast(errMsg(e)); } busy = false; render(); }
+const base = location.href.replace(/[^/]*$/, '');
+const PH = { lobby: '대기 화면', draw: '상품 추첨', battle: '팀 대항전', end: '마무리' };
+
+function loginView() {
+  setH(root, `<form class="login" id="login"><h2>진행자 로그인</h2><p class="note" style="margin:0 0 12px">Supabase 설정 때 정한 진행자 비밀번호를 입력해 주세요.</p>
+    <input class="f" type="password" id="pw" autocomplete="current-password" placeholder="비밀번호"><div class="row" style="margin-top:12px"><button class="btn" type="submit">들어가기</button></div></form>`);
+}
+function render() {
+  if (!PW) return loginView();
+  if (!LD.ready) return setH(root, '<p class="note" style="padding:24px">불러오는 중…</p>');
+  const S = LD.state, c = curInfo(), b = battleInfo(), ts = teams(), nm = numMap();
+  const spinning = c && c.status === 'spin', live = ['count', 'go', 'tally'].includes(b.status);
+  const won = new Set(LD.winners.map(w => w.player_id));
+  const pool = plist().filter(p => p.num && !p.absent && !won.has(p.id)).length;
+  const ps = plist(), dis = busy ? 'disabled' : '';
+  document.getElementById('phase').textContent = '지금: ' + (PH[S.phase] || S.phase) + (S.open ? ' · 입장 받는 중' : '');
+  if (b.status === 'tally' && Date.now() - lastFinish > 800) { lastFinish = Date.now(); sb.rpc('ld_battle_finish').then(() => {}); }
+  const lastP = c && LD.players.get(c.player_id), lastPr = c && prizeById(c.prize_id);
+  const bw = b.status === 'done' && ts.find(t => t.id === b.winner);
+  const prizeRows = editing ? `<div id="edit">${editing.map((p, i) => `<div class="ed" data-i="${i}"><input class="f" data-k="name" value="${esc(p.name)}" placeholder="상품 이름"><input class="f" data-k="cnt" type="number" min="1" value="${p.cnt}"><input class="f" data-k="img" value="${esc(p.img || '')}" placeholder="img/파일이름.jpg"><button class="btn2 sm" data-act="edDel" data-i="${i}" type="button" aria-label="삭제">✕</button></div>`).join('')}
+      <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="edAdd">+ 상품 추가</button><span style="flex:1"></span><button class="btn2" data-act="edCancel">취소</button><button class="btn" data-act="edSave" ${dis}>저장</button></div>
+      <p class="note">사진은 GitHub 저장소의 img 폴더에 올린 파일 이름을 적어 주세요. 정사각형 600×600 정도면 충분합니다. 비워 두면 사진 없이 나옵니다.</p></div>`
+    : LD.prizes.map(p => { const ws = LD.winners.filter(w => w.prize_id === p.id);
+      return `<div class="prow"><div class="th">${p.img && !badImg.has(p.img) ? `<img src="${esc(p.img)}" alt="" data-src="${esc(p.img)}">` : ''}</div>
+        <div><div class="nm">${esc(p.name)}</div><div class="w">${ws.map(w => { const pl = LD.players.get(w.player_id); return (pl && pl.num ? pad(pl.num) + ' ' : '') + esc(pname(w.player_id)); }).join(', ') || '&nbsp;'}</div></div>
+        <span class="cnt">${ws.length}/${p.cnt}</span>
+        <button class="btn" data-act="draw" data-id="${p.id}" ${ws.length >= p.cnt || spinning || live || !pool || busy ? 'disabled' : ''}>추첨</button></div>`; }).join('');
+
+  setH(root, `<div class="wrap"><div>
+  <div class="card">
+    <h3>입장 · 번호 선택 <small>${S.open ? '접수 중' : '마감'}</small></h3>
+    <div class="row" style="justify-content:space-between">
+      <span class="stat">입장<b>${ps.length}</b>· 번호 선택<b>${nm.size}</b>/ ${S.total}</span>
+      <label class="stat">번호 칸 수 <input class="f" style="width:72px" type="number" min="1" max="60" value="${S.total}" id="total"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" data-act="open" ${spinning || live || busy ? 'disabled' : ''}>${S.open ? '번호 선택 마감' : '번호 선택 다시 열기'}</button>
+      <button class="btn2" data-act="lobby" ${spinning || live || busy ? 'disabled' : ''}>대기 화면</button>
+    </div>
+  </div>
+  <div class="card g">
+    <h3>상품 추첨 <small>당첨되신 분은 다음 추첨에서 제외</small></h3>
+    ${prizeRows}
+    ${!editing && spinning ? `<div class="result">추첨 중입니다…</div>` : ''}
+    ${!editing && c && !spinning && lastP ? `<div class="result">방금 당첨: <b>${pad(c.num)}번 ${esc(lastP.name)}</b> — ${esc(lastPr ? lastPr.name : '')}
+      <div class="row" style="margin-top:8px"><button class="btn2 sm" data-act="redraw" ${dis}>자리에 안 계시면 → 불참 처리하고 다시 뽑기</button></div></div>` : ''}
+    ${!editing && !pool && !spinning ? `<p class="note">추첨할 수 있는 번호가 없습니다.</p>` : ''}
+    ${!editing ? `<div class="row" style="margin-top:12px"><button class="btn2 sm" data-act="edOpen" ${spinning ? 'disabled' : ''}>상품 이름·수량·사진 바꾸기</button></div>` : ''}
+  </div>
+  <div class="card">
+    <h3>팀 대항 연타전 <small>상품: ${LD_CFG.battlePrize}</small></h3>
+    <div class="row">
+      <button class="btn2" data-act="teams" ${live || busy ? 'disabled' : ''}>${ts.length ? '팀 다시 짜기' : '랜덤 팀 짜기'}</button>
+      <button class="btn" data-act="ready" ${!ts.length || spinning || live || busy ? 'disabled' : ''}>대항전 화면</button>
+      <button class="btn3" data-act="go" ${b.status !== 'ready' || S.phase !== 'battle' || busy ? 'disabled' : ''}>시작!</button>
+    </div>
+    ${ts.length ? `<div class="tchips">${ts.map(t => `<span class="tchip" style="--c:${t.color}">${t.name} ${t.members.length}명</span>`).join('')}</div>` : ''}
+    <p class="note">${{ idle: '4명씩 랜덤으로 나누고, 남는 인원은 몇 팀에 한 명씩 더 붙습니다. 1인 평균 연타 수로 승부를 냅니다.', ready: '참가자 폰에 소속 팀이 떠 있습니다. 준비되면 ‘시작!’을 눌러 주세요.', count: '카운트다운 중…', go: '연타 중 (20초)', tally: '집계 중…', done: bw ? `${bw.name} 우승 — ${LD_CFG.battlePrize}` : '' }[b.status] || ''}</p>
+  </div>
+  <div class="card g">
+    <h3>마무리</h3>
+    <div class="row"><button class="btn3" data-act="end" ${spinning || live || busy ? 'disabled' : ''}>전체 당첨자 화면</button></div>
+    <p class="note">순서는 자유입니다. 대항전은 상품 추첨 사이에 넣으셔도 되고 마지막에 하셔도 됩니다.</p>
+  </div>
+  </div><div>
+  <div class="card links">
+    <h3>링크</h3>
+    <p class="note" style="margin:0 0 6px">단톡방에 올릴 참가자 링크</p>
+    <div class="row"><input class="f" readonly value="${esc(base)}" style="flex:1"><button class="btn2 sm" data-act="copy" data-v="${esc(base)}">복사</button></div>
+    <p class="note" style="margin:12px 0 6px">TV·빔 프로젝터에 띄울 큰 화면</p>
+    <div class="row"><a class="btn3" style="display:inline-flex;align-items:center;min-height:38px;padding:0 14px;text-decoration:none" href="stage.html" target="_blank" rel="noopener">큰 화면 새 창으로 열기</a></div>
+  </div>
+  <div class="card g">
+    <h3>참가자 <small>${ps.length}명 · 흐리게 보이는 분은 불참 처리</small></h3>
+    <table><thead><tr><th>번호</th><th>성함</th><th>팀</th><th>당첨</th><th></th></tr></thead><tbody>
+    ${ps.sort((a, b) => (a.num || 999) - (b.num || 999)).map(p => { const t = ts.find(x => x.id === p.team); const w = LD.winners.filter(x => x.player_id === p.id).map(x => prizeById(x.prize_id)).filter(Boolean);
+      return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
+      <td style="white-space:nowrap"><button class="btn2 sm" data-act="${p.absent ? 'present' : 'absent'}" data-id="${p.id}" ${dis}>${p.absent ? '복귀' : '불참'}</button> <button class="btn2 sm" data-act="del" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="note">아직 들어온 분이 없습니다.</td></tr>'}
+    </tbody></table>
+  </div>
+  <div class="card" style="border-top-style:dashed">
+    <h3>처음부터 <small>리허설 후 본 행사 전에</small></h3>
+    <p class="note" style="margin:0 0 10px">참가자와 당첨 기록을 모두 지웁니다. 상품 목록은 그대로 남습니다.</p>
+    <button class="btn2" data-act="reset" ${dis}>${resetArm > Date.now() ? '정말 지울까요? 한 번 더 누르면 삭제' : '전체 초기화'}</button>
+  </div>
+  </div></div>`);
+}
+
+root.addEventListener('submit', async e => {
+  e.preventDefault(); const v = document.getElementById('pw').value;
+  try { const ok = await rpc('ld_host_check', { p_pw: v }); if (!ok) return toast(ERR.BAD_PW); PW = v; try { sessionStorage.setItem('ld_pw', v); } catch (er) {} render(); }
+  catch (er) { toast(errMsg(er)); }
+});
+root.addEventListener('change', e => {
+  if (e.target.id === 'total') act('ld_host_state', { p_patch: { total: +e.target.value } });
+  const ed = e.target.closest('.ed'); if (ed && editing) { const p = editing[+ed.dataset.i]; p[e.target.dataset.k] = e.target.dataset.k === 'cnt' ? +e.target.value : e.target.value; }
+});
+root.addEventListener('input', e => { const ed = e.target.closest('.ed'); if (ed && editing) { const p = editing[+ed.dataset.i]; p[e.target.dataset.k] = e.target.dataset.k === 'cnt' ? +e.target.value : e.target.value; } });
+root.addEventListener('click', e => {
+  const bt = e.target.closest('[data-act]'); if (!bt || bt.disabled) return;
+  const a = bt.dataset.act, S = LD.state;
+  if (a === 'open') act('ld_host_state', { p_patch: S.open ? { open: false } : { open: true, phase: 'lobby' } });
+  if (a === 'lobby') act('ld_host_state', { p_patch: { phase: 'lobby' } });
+  if (a === 'draw') act('ld_host_draw', { p_prize: +bt.dataset.id });
+  if (a === 'redraw') act('ld_host_redraw', {});
+  if (a === 'teams') act('ld_host_teams', {}, '팀을 새로 짰습니다');
+  if (a === 'ready') act('ld_host_battle', { p_action: 'ready' });
+  if (a === 'go') act('ld_host_battle', { p_action: 'go' });
+  if (a === 'end') act('ld_host_state', { p_patch: { phase: 'end', open: false } });
+  if (a === 'absent' || a === 'present') act('ld_host_player', { p_id: bt.dataset.id, p_action: a });
+  if (a === 'del') { if (confirm(`${bt.dataset.n} 님을 목록에서 삭제할까요?`)) act('ld_host_player', { p_id: bt.dataset.id, p_action: 'delete' }); }
+  if (a === 'copy') { navigator.clipboard.writeText(bt.dataset.v).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다. 직접 선택해 복사해 주세요.')); }
+  if (a === 'reset') { if (resetArm > Date.now()) { resetArm = 0; act('ld_host_reset', {}, '초기화했습니다'); } else { resetArm = Date.now() + 4000; render(); setTimeout(render, 4100); } }
+  if (a === 'edOpen') { editing = LD.prizes.map(p => ({ id: p.id, name: p.name, cnt: p.cnt, img: p.img || '' })); render(); }
+  if (a === 'edAdd') { editing.push({ name: '', cnt: 1, img: '' }); render(); }
+  if (a === 'edDel') { editing.splice(+bt.dataset.i, 1); render(); }
+  if (a === 'edCancel') { editing = null; render(); }
+  if (a === 'edSave') { const list = editing; act('ld_host_prizes', { p_list: list }, '상품을 저장했습니다').then(() => { editing = null; render(); }); }
+});
+
+const safe = () => { const f = document.activeElement; if (f && f.closest && f.closest('#edit, #total')) return; render(); };
+onLD(safe);
+setInterval(safe, 500);
+ldLive(1500);
+}
+</script>
+</body>
+</html>

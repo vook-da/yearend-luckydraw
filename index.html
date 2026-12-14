@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e3b2c">
+<title>출판콘텐츠사업단 연말 럭키드로우</title>
+<meta property="og:title" content="출판콘텐츠사업단 연말 럭키드로우">
+<meta property="og:description" content="성함을 입력하고 번호를 골라 주세요. 먼저 고르시는 분이 임자입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<link href="common.css" rel="stylesheet">
+<style>
+html,body{min-height:100%;background:var(--pine2)}
+#app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;box-shadow:0 0 40px #0006}
+.ph-top{padding-top:calc(16px + env(safe-area-inset-top))}
+#fxP{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+</style>
+</head>
+<body>
+<div id="app" class="phone"><div class="pscene"><div class="ph-top"><div><div class="t1">Merry Christmas</div><div class="t2">출판콘텐츠사업단 럭키드로우</div></div></div><div class="ph-body"><div class="ph-c"><p class="ph-p">불러오는 중…</p></div></div></div></div>
+<canvas id="fxP"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="common.js"></script>
+<script>
+{
+const KEY = 'ld_pid_2026';
+let pid = null; try { pid = localStorage.getItem(KEY); } catch (e) {}
+let joinedAt = 0, busy = false, pickErr = '', nameErr = '';
+const fx = new FX(document.getElementById('fxP'));
+const fired = new Set();
+const fireOnce = (key, fn) => { if (!fired.has(key)) { fired.add(key); fn(); } };
+const buzz = () => { try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (e) {} };
+/* 연타: 모았다가 0.4초마다 전송 */
+let tapPend = 0, tapMine = 0, tapRound = null;
+setInterval(() => { if (!tapPend || !pid) return; const n = Math.min(25, tapPend); tapPend -= n; sb.rpc('ld_tap', { p_id: pid, p_n: n }).then(r => { if (r.error) tapPend += n; }); }, 400);
+
+const app = document.getElementById('app');
+const W = (k, inner, patch) => scene(app, k, () => `<div class="pscene">${inner()}</div>`, patch);
+const plain = () => `<div class="ph-top"><div><div class="t1">Merry Christmas</div><div class="t2">출판콘텐츠사업단 럭키드로우</div></div></div>`;
+const center = (h, p, extra = '') => `<div class="ph-body"><div class="ph-c">${h ? `<h2 class="ph-h">${h}</h2>` : ''}${p ? `<p class="ph-p">${p}</p>` : ''}${extra}</div></div>`;
+
+function render() {
+  if (!LD.ready) return;
+  const S = LD.state;
+  let me = pid ? LD.players.get(pid) : null;
+  if (pid && !me && LD.loadedAt > joinedAt + 1500) { pid = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+  if (!me) {
+    if (pid) return W('joining', () => plain() + center('', '잠시만 기다려 주세요…'));
+    if (!S.open) return W('closed', () => plain() + center('입장이 마감되었습니다', '진행자에게 말씀해 주세요.'));
+    return W('name', () => plain() + `<form class="ph-body" id="joinForm"><h2 class="ph-h">성함을 입력해 주세요</h2>
+      <p class="ph-p">당첨되시면 큰 화면에 이 이름이 나옵니다.</p>
+      <input class="ph-in" id="nameIn" maxlength="10" placeholder="예) 홍길동" autocomplete="off" enterkeyhint="go">
+      <p class="ph-err" id="nameErr"></p><button class="ph-btn" type="submit" id="joinBtn">번호 고르러 가기</button></form>`,
+      el => { setT(el, '#nameErr', nameErr); const bt = el.querySelector('#joinBtn'); if (bt) bt.disabled = busy; });
+  }
+  const ts = teams(), t = ts.find(x => x.members.some(p => p.id === me.id)), wins = myWins(me.id);
+  const hk = me.id + ':' + me.num + ':' + (t ? t.id + t.color : '-') + ':' + wins.length;
+  const top = () => `<div class="ph-top">${me.num ? `<div class="ticket"><span class="num">${pad(me.num)}</span><small>내 번호</small></div>` : ''}
+    <div><div class="ph-name">${esc(me.name)} 님</div>${t ? `<span class="ph-team" style="--c:${t.color}">${t.name}</span>` : ''}</div></div>`;
+  const mine = () => wins.length ? `<div class="ph-mine">당첨 내역 · <b>${wins.map(p => esc(p.name)).join(', ')}</b></div>` : '';
+
+  if (!me.num) {
+    if (!S.open) return W('nonum' + hk, () => top() + center('번호 선택이 마감되었습니다', '진행자에게 말씀해 주세요.'));
+    return W('grid' + hk, () => top() + `<div class="ph-body"><h2 class="ph-h">번호를 골라 주세요</h2><p class="ph-p">먼저 누르시는 분이 임자입니다. 한 번 고르시면 바꿀 수 없어요.</p><p class="ph-err" id="pickErr"></p><div class="ph-grid" id="pgrid"></div></div>`, el => {
+      const g = el.querySelector('#pgrid'), nm = numMap(); let fresh = false;
+      if (g.children.length !== S.total) { fresh = true; g.innerHTML = Array.from({ length: S.total }, (_, i) => `<button type="button" data-n="${i + 1}" aria-label="${i + 1}번">${pad(i + 1)}</button>`).join(''); }
+      [...g.children].forEach((bt, i) => { if (nm.has(i + 1) && !bt.classList.contains('x') && !bt.classList.contains('gone')) { bt.disabled = true; bt.classList.remove('wait'); bt.classList.add(fresh || RM ? 'x' : 'gone'); } });
+      setT(el, '#pickErr', pickErr);
+    });
+  }
+  const b = battleInfo();
+  if (S.phase === 'draw' && S.cur) {
+    const c = curInfo(), pr = prizeById(c.prize_id) || { name: '' };
+    if (c.status === 'spin') return W('spin:' + c.id + hk, () => top() + center('', '', `<p class="ph-p">지금 추첨 중입니다</p><h2 class="ph-h">${esc(pr.name)}</h2><div class="ph-reel" id="preel">${pad(me.num)}</div><p class="ph-p">내 번호 ${pad(me.num)}번… 과연?</p>`) + mine());
+    const win = c.player_id === me.id;
+    if (win && tnow() - c.end < 8000) fireOnce('d' + c.id, () => { fx.show('big'); buzz(); });
+    return W('res:' + c.id + hk, () => top() + `<div class="ph-body"><div class="ph-c">${win
+      ? `<div class="ph-win"><div class="k">Congratulations</div>${picHTML(pr, 'pic')}<div class="h">축하드립니다!</div><div class="p">${esc(pr.name)}에 당첨되셨습니다</div></div>`
+      : `<p class="ph-p">${esc(pr.name)}</p><h2 class="ph-h">${pad(c.num)}번 ${esc(pname(c.player_id))} 님 당첨</h2><p class="ph-p">다음 기회를 노려 주세요!</p>`}</div>${mine()}</div>`, el => photo(el));
+  }
+  if (S.phase === 'battle') {
+    if (!t) return W('bno' + hk, () => top() + center('아직 팀이 없습니다', '진행자가 팀을 다시 편성하면 배정됩니다.'));
+    const round = b.go_at || 'ready';
+    if (b.status === 'ready' || b.status === 'idle') { tapMine = 0; tapPend = 0; tapRound = null;
+      return W('br' + hk + teamNames(t), () => top() + `<div class="ph-body"><div class="ph-c"><p class="ph-p">팀 대항 연타전 · ${LD_CFG.battlePrize}</p><h2 class="ph-h" style="font-size:46px;color:${t.color};-webkit-text-stroke:1px #0003">${t.name}</h2><p class="ph-p">${teamNames(t)}</p><p class="ph-p"><b>시작 신호를 기다려 주세요</b></p></div></div>`); }
+    if (tapRound !== round) { tapRound = round; tapMine = 0; tapPend = 0; }
+    if (b.status === 'count') return W('bc' + hk, () => top() + `<div class="ph-body"><div class="ph-c"><div class="ph-cd" id="pcd"></div><p class="ph-p">준비해 주세요!</p></div></div>`, el => { const s = Math.max(1, Math.ceil((b.go_at - tnow()) / 1000)), cd = el.querySelector('#pcd'); if (cd._s !== s) { cd._s = s; cd.textContent = s; zoom(cd); } });
+    if (b.status === 'go') return W('bg' + hk, () => top() + `<div class="ph-body"><div class="ph-c" id="tapArea"><p class="ph-p"><span id="ptime">20</span>초 남았습니다</p><div class="ph-taps" id="ptaps">0</div><button type="button" class="orn" style="--c:${t.color}" id="orn">눌러 주세요!</button></div></div>`, el => { setT(el, '#ptime', Math.max(0, Math.ceil((b.end_at - tnow()) / 1000))); setT(el, '#ptaps', Math.max(tapMine, me.taps)); });
+    if (b.status === 'tally') return W('bt' + hk, () => top() + center('집계 중입니다…', `내 연타 ${Math.max(tapMine, me.taps)}회`));
+    if (b.status === 'done') { const won = b.winner === t.id, wt = ts.find(x => x.id === b.winner);
+      if (won && tnow() - b.end_at < 15000) fireOnce('b' + b.go_at, () => { fx.show('big'); buzz(); });
+      return W('bd' + hk, () => top() + `<div class="ph-body"><div class="ph-c">${won ? `<div class="ph-win"><div class="k">Champions</div><div class="h">우리 팀 우승!</div><div class="p">${LD_CFG.battlePrize}를 받으십니다</div></div>` : `<h2 class="ph-h">${wt ? wt.name : ''} 우승</h2><p class="ph-p">내 연타 ${Math.max(tapMine, me.taps)}회 · 수고하셨습니다!</p>`}</div>${mine()}</div>`); }
+  }
+  if (S.phase === 'end') return W('end' + hk, () => top() + center('올 한 해 수고 많으셨습니다', '큰 화면에서 전체 당첨자를 확인해 주세요.<br>메리 크리스마스!') + mine());
+  return W('wait' + hk, () => top() + `<div class="ph-body"><div class="ph-c"><h2 class="ph-h">번호 등록 완료!</h2><p class="ph-p">행사가 시작될 때까지 잠시 기다려 주세요.<br>화면은 진행에 맞춰 자동으로 바뀝니다.</p></div>${mine()}</div>`);
+}
+
+/* 추첨 중 숫자 돌리기 */
+(function loop() {
+  const c = LD.ready && LD.state.phase === 'draw' ? curInfo() : null;
+  if (c && c.status === 'spin') {
+    const e = Math.max(0, Math.min(1, (tnow() - c.start) / c.dur)), step = Math.floor(Math.pow(e, .45) * 46);
+    if (step !== loop.s) { loop.s = step; const el = document.getElementById('preel');
+      if (el) { const ns = [...numMap().keys()]; el.textContent = pad(e > .96 ? c.num : ns[Math.floor(Math.random() * ns.length)] || c.num);
+        if (!RM) el.animate([{ transform: 'translateY(-40%)', filter: 'blur(6px)', opacity: .25 }, { transform: 'none', filter: 'blur(0)', opacity: 1 }], { duration: 70 + e * 330 }); } }
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* 이벤트 */
+app.addEventListener('submit', async e => {
+  e.preventDefault(); if (busy) return;
+  const v = document.getElementById('nameIn').value.trim();
+  if (!v) { nameErr = '성함을 입력해 주세요.'; return render(); }
+  busy = true; nameErr = ''; render();
+  try { const id = await rpc('ld_join', { p_name: v }); pid = id; joinedAt = Date.now(); try { localStorage.setItem(KEY, id); } catch (er) {} await ldLoad(); }
+  catch (er) { nameErr = errMsg(er); }
+  busy = false; render();
+});
+app.addEventListener('click', async e => {
+  const bt = e.target.closest('#pgrid button'); if (!bt || bt.disabled || busy) return;
+  busy = true; pickErr = ''; bt.classList.add('wait');
+  try { const ok = await rpc('ld_pick', { p_id: pid, p_num: +bt.dataset.n }); if (!ok) pickErr = '아쉽게도 방금 다른 분이 고르셨어요. 다른 번호를 골라 주세요.'; await ldLoad(); }
+  catch (er) { pickErr = errMsg(er); }
+  bt.classList.remove('wait'); busy = false; render();
+});
+app.addEventListener('pointerdown', e => {
+  const o = e.target.closest('#orn'); if (!o) return; e.preventDefault();
+  if (battleInfo().status !== 'go') return;
+  tapPend++; tapMine++; setT(app, '#ptaps', tapMine);
+  if (RM) return;
+  const area = document.getElementById('tapArea'), s = document.createElement('span'), r = o.getBoundingClientRect(), pr = area.getBoundingClientRect();
+  s.className = 'plus'; s.textContent = '+1'; area.style.position = 'relative';
+  s.style.left = (r.left - pr.left + 30 + Math.random() * (r.width - 60)) + 'px'; s.style.top = (r.top - pr.top + 20 + Math.random() * 40) + 'px';
+  area.appendChild(s); setTimeout(() => s.remove(), 700);
+});
+app.addEventListener('contextmenu', e => { if (e.target.closest('#orn')) e.preventDefault(); });
+
+onLD(render);
+setInterval(render, 150);
+ldLive(() => { const ph = LD.state && LD.state.phase; return ph === 'lobby' ? 1200 : 2500; });
+}
+</script>
+</body>
+</html>
