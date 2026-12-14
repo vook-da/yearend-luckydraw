@@ -9,7 +9,7 @@ const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TEAM_COLORS = ['#ff5964','#3ddc97','#f3d98b','#ff9f5a','#7cc6fe','#c9a7ff','#ff8fc7','#b7e36a','#5ee7df','#ffd166','#e4a0ff','#9fe0b8'];
 const TEAM_NAMES = '출판콘텐츠사업단교보문고북다';  /* 팀 이름: ‘출’팀, ‘판’팀, ‘콘’팀 … */
 const teamLabel = k => `‘${TEAM_NAMES[k % TEAM_NAMES.length]}’팀`;
-const ERR = {BAD_PW:'비밀번호가 맞지 않습니다.',CLOSED:'입장이 마감되었습니다.',EMPTY:'성함을 입력해 주세요.',SPINNING:'추첨이 끝난 뒤에 눌러 주세요.',FULL:'이 상품은 추첨이 끝났습니다.',NO_POOL:'추첨할 수 있는 번호가 없습니다.',NO_TEAM:'먼저 팀을 짜 주세요.',LIVE:'연타전이 진행 중입니다.',NOT_READY:'먼저 ‘대항전 화면’을 눌러 주세요.',NO_PRIZE:'상품을 찾을 수 없습니다.',TAKEN:'이미 다른 분이 고른 번호입니다.',NOT_WINNER:'이 상품의 당첨자가 아닙니다.',NOT_FOUND:'성함과 번호가 맞는 참가 기록이 없습니다. 다시 확인해 주세요.',DUP_NAME:'같은 이름으로 이미 참여하신 기록이 있습니다.',BAD_NUM:'번호를 골라 주세요.'};
+const ERR = {BAD_PW:'비밀번호가 맞지 않습니다.',CLOSED:'입장이 마감되었습니다.',EMPTY:'성함을 입력해 주세요.',SPINNING:'추첨이 끝난 뒤에 눌러 주세요.',FULL:'이 상품은 추첨이 끝났습니다.',NO_POOL:'추첨할 수 있는 번호가 없습니다.',NO_TEAM:'먼저 팀을 짜 주세요.',LIVE:'연타전이 진행 중입니다.',NOT_READY:'먼저 ‘대항전 화면’을 눌러 주세요.',NO_PRIZE:'상품을 찾을 수 없습니다.',NO_TIE:'동점인 팀이 없습니다.',TAKEN:'이미 다른 분이 고른 번호입니다.',NOT_WINNER:'이 상품의 당첨자가 아닙니다.',NOT_FOUND:'성함과 번호가 맞는 참가 기록이 없습니다. 다시 확인해 주세요.',DUP_NAME:'같은 이름으로 이미 참여하신 기록이 있습니다.',BAD_NUM:'번호를 골라 주세요.'};
 const errMsg = e => { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return ERR[k]; return '연결이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.'; };
 
 const sb = window.supabase.createClient(LD_CFG.url, LD_CFG.key, { realtime: { params: { eventsPerSecond: 60 } } });
@@ -111,8 +111,12 @@ function teams() {
   for (const p of plist()) if (p.team !== null && p.team !== undefined) { if (!m.has(p.team)) m.set(p.team, []); m.get(p.team).push(p); }
   return [...m.keys()].sort((a, b) => a - b).map(k => ({ id: k, name: teamLabel(k), color: TEAM_COLORS[k % TEAM_COLORS.length], members: m.get(k) }));
 }
+/* 결승전이면 해당 팀만 참여 */
+function inBattle(teamId) { const b = (LD.state && LD.state.battle) || {}; return !Array.isArray(b.teams) || b.teams.includes(teamId); }
+const tieOf = b => Array.isArray(b && b.tie) && b.tie.length > 1 ? b.tie : null;
+const tieNames = ids => ids.map(teamLabel).join(' · ');
 function teamScores() {
-  return teams().map(t => { const live = t.members.filter(p => !p.absent && !p.proxy); const sum = live.reduce((a, p) => a + p.taps, 0); return { t, sum, avg: live.length ? sum / live.length : 0 }; })
+  return teams().filter(t => inBattle(t.id)).map(t => { const live = t.members.filter(p => !p.absent && !p.proxy); const sum = live.reduce((a, p) => a + p.taps, 0); return { t, sum, avg: live.length ? sum / live.length : 0 }; })
     .sort((a, b) => b.avg - a.avg || b.sum - a.sum || a.t.id - b.t.id);
 }
 const teamNames = t => t.members.map(p => esc(p.name)).join(' · ');

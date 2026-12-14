@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css?v=20261214h" rel="stylesheet">
+<link href="common.css?v=20261214i" rel="stylesheet">
 <style>
 body{background:#f5efe3}
 .top{background:var(--red);color:var(--ivory);padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:3px double var(--gold)}
@@ -60,7 +60,7 @@ tr.ab td{opacity:.45}
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js?v=20261214h"></script>
+<script src="common.js?v=20261214i"></script>
 <script>
 {
 let PW = null; try { PW = sessionStorage.getItem('ld_pw'); } catch (e) {}
@@ -146,11 +146,13 @@ function render() {
     <div class="row">
       <button class="btn2" data-act="teams" ${live || busy ? 'disabled' : ''}>${ts.length ? '팀 다시 짜기' : '랜덤 팀 짜기'}</button>
       <button class="btn" data-act="ready" ${!ts.length || spinning || live || busy ? 'disabled' : ''}>대항전 화면</button>
-      <button class="btn3" data-act="go" ${b.status !== 'ready' || S.phase !== 'battle' || busy ? 'disabled' : ''}>시작!</button>
+      <button class="btn3" data-act="go" ${b.status !== 'ready' || S.phase !== 'battle' || busy ? 'disabled' : ''}>${b.final ? '결승전 시작!' : '시작!'}</button>
     </div>
+    ${b.status === 'done' && tieOf(b) ? `<div class="result" style="border-left-color:var(--red)"><b style="color:var(--red)">동점입니다 · ${tieNames(tieOf(b))}</b><div class="note" style="margin:6px 0 8px">동점 팀끼리만 결승전을 한 번 더 합니다. 다른 팀은 폰에서 관전 화면이 뜹니다.</div><button class="btn" data-act="final" ${dis}>동점 팀 결승전 화면</button></div>` : ''}
+    ${b.final && b.status !== 'done' ? `<p class="note" style="color:var(--red);font-weight:700">결승전: ${tieNames(b.teams)}</p>` : ''}
     ${ts.length && ps.some(p => !p.absent && (p.team === null || p.team === undefined)) ? `<p class="note" style="color:var(--red);font-weight:700">팀이 없는 분이 ${ps.filter(p => !p.absent && (p.team === null || p.team === undefined)).length}명 있습니다 (팀 편성 뒤에 들어오신 분). 대항전 전에 ‘팀 다시 짜기’를 눌러 주세요.</p>` : ''}
     ${ts.length ? `<div class="tchips">${ts.map(t => `<span class="tchip" style="--c:${t.color}">${t.name} ${t.members.length}명</span>`).join('')}</div>` : ''}
-    <p class="note">${{ idle: '4명씩 랜덤으로 나누고, 남는 인원은 몇 팀에 한 명씩 더 붙습니다. 1인 평균 연타 수로 승부를 냅니다.', ready: '참가자 폰에 소속 팀이 떠 있습니다. 준비되면 ‘시작!’을 눌러 주세요.', count: '카운트다운 중…', go: '연타 중 (15초)', tally: '집계 중…', done: bw ? `${bw.name} 우승 — ${LD_CFG.battlePrize}` : '' }[b.status] || ''}</p>
+    <p class="note">${{ idle: '4명씩 랜덤으로 나누고, 남는 인원은 몇 팀에 한 명씩 더 붙습니다. 1인 평균 연타 수로 승부를 냅니다.', ready: '참가자 폰에 소속 팀이 떠 있습니다. 준비되면 ‘시작!’을 눌러 주세요.', count: '카운트다운 중…', go: '연타 중 (15초)', tally: '집계 중…', done: bw ? `${bw.name} 우승 — ${LD_CFG.battlePrize}` : (tieOf(b) ? '동점 — 결승전이 필요합니다' : '') }[b.status] || ''}</p>
     ${b.status === 'done' && (b.top || []).length ? `<div class="result"><b>연타왕 TOP 3</b>${b.top.map((x, i) => `<div style="margin-top:4px">${i + 1}위 · ${x.taps}회 · ${teamLabel(x.team)} · ${esc(x.name)}</div>`).join('')}</div>` : ''}
   </div>
   <div class="card g">
@@ -213,6 +215,7 @@ root.addEventListener('click', e => {
   if (a === 'teams') act('ld_host_teams', {}, '팀을 새로 짰습니다');
   if (a === 'ready') act('ld_host_battle', { p_action: 'ready' });
   if (a === 'go') act('ld_host_battle', { p_action: 'go' });
+  if (a === 'final') act('ld_host_battle', { p_action: 'final' });
   if (a === 'end') act('ld_host_state', { p_patch: { phase: 'end', open: false } });
   if (a === 'absent' || a === 'present') act('ld_host_player', { p_id: bt.dataset.id, p_action: a });
   if (a === 'demoFill') demoFillRun();

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="common.css?v=20261214h" rel="stylesheet">
+<link href="common.css?v=20261214i" rel="stylesheet">
 <style>
 html,body{min-height:100%;background:var(--pine2)}
 #app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;box-shadow:0 0 40px #0006}
@@ -25,7 +25,7 @@ html,body{min-height:100%;background:var(--pine2)}
 <canvas id="fxP"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js?v=20261214h"></script>
+<script src="common.js?v=20261214i"></script>
 <script>
 {
 const KEY = 'ld_pid_2026';
@@ -105,13 +105,17 @@ function render() {
   }
   if (S.phase === 'battle') {
     if (!t) return W('bno' + hk, () => top() + center('아직 팀이 없습니다', '진행자가 팀을 다시 편성하면 배정됩니다.'));
-    const round = b.go_at || 'ready';
+    const round = b.go_at || 'ready', tie = tieOf(b);
+    /* 결승전에 안 나가는 팀은 관전 화면 */
+    if (b.teams && !b.teams.includes(t.id) && b.status !== 'done') return W('bw' + hk + b.status, () => top() + center('결승전 진행 중', `${tieNames(b.teams)} 동점 결승전!<br>큰 화면을 봐 주세요.`));
     if (b.status === 'ready' || b.status === 'idle') { tapMine = 0; tapPend = 0; tapRound = null;
-      return W('br' + hk + teamNames(t), () => top() + `<div class="ph-body"><div class="ph-c"><p class="ph-p">팀 대항 연타전 · ${LD_CFG.battlePrize}</p><h2 class="ph-h" style="font-size:46px;color:${t.color};-webkit-text-stroke:1px #0003">${t.name}</h2><p class="ph-p">${teamNames(t)}</p><p class="ph-p"><b>시작 신호를 기다려 주세요</b></p></div></div>`); }
+      return W('br' + hk + teamNames(t) + (b.final ? 'F' : ''), () => top() + `<div class="ph-body"><div class="ph-c"><p class="ph-p">${b.final ? '동점 결승전' : '팀 대항 연타전'} · ${LD_CFG.battlePrize}</p><h2 class="ph-h" style="font-size:46px;color:${t.color};-webkit-text-stroke:1px #0003">${t.name}</h2><p class="ph-p">${teamNames(t)}</p><p class="ph-p"><b>시작 신호를 기다려 주세요</b></p></div></div>`); }
     if (tapRound !== round) { tapRound = round; tapMine = 0; tapPend = 0; }
     if (b.status === 'count') return W('bc' + hk, () => top() + `<div class="ph-body"><div class="ph-c"><div class="ph-cd" id="pcd"></div><p class="ph-p">준비해 주세요!</p></div></div>`, el => { const s = Math.max(1, Math.ceil((b.go_at - tnow()) / 1000)), cd = el.querySelector('#pcd'); if (cd._s !== s) { cd._s = s; cd.textContent = s; zoom(cd); } });
     if (b.status === 'go') return W('bg' + hk, () => top() + `<div class="ph-body"><div class="ph-c" id="tapArea"><p class="ph-p"><span id="ptime">15</span>초 남았습니다</p><div class="ph-taps" id="ptaps">0</div><button type="button" class="orn" style="--c:${t.color}" id="orn">눌러 주세요!</button></div></div>`, el => { setT(el, '#ptime', Math.max(0, Math.ceil((b.end_at - tnow()) / 1000))); setT(el, '#ptaps', Math.max(tapMine, me.taps)); });
     if (b.status === 'tally') return W('bt' + hk, () => top() + center('집계 중입니다…', `내 연타 ${Math.max(tapMine, me.taps)}회`));
+    if (b.status === 'done' && tie) { const mine2 = tie.includes(t.id);
+      return W('btie' + hk + tie.join(), () => top() + center(mine2 ? '우리 팀 동점!' : '동점입니다!', mine2 ? `${tieNames(tie)} 동점입니다.<br><b>결승전을 준비해 주세요!</b>` : `${tieNames(tie)} 동점으로<br>결승전이 진행됩니다.`)); }
     if (b.status === 'done') { const won = b.winner === t.id, wt = ts.find(x => x.id === b.winner);
       if (won && tnow() - b.end_at < 15000) fireOnce('b' + b.go_at, () => { fx.show('big'); buzz(); });
       const tp = b.top || [];
