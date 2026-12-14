@@ -64,7 +64,7 @@ tr.ab td{opacity:.45}
 <script>
 {
 let PW = null; try { PW = sessionStorage.getItem('ld_pw'); } catch (e) {}
-let editing = null, resetArm = 0, busy = false, lastFinish = 0;
+let editing = null, resetArm = 0, busy = false, lastFinish = 0, pxName = '', pxNum = '';
 const root = document.getElementById('root');
 const badImg = new Set();
 root.addEventListener('error', e => { if (e.target.tagName === 'IMG') { badImg.add(e.target.dataset.src); e.target.remove(); } }, true);
@@ -109,6 +109,12 @@ function render() {
       <button class="btn" data-act="open" ${spinning || live || busy ? 'disabled' : ''}>${S.open ? '번호 선택 마감' : '번호 선택 다시 열기'}</button>
       <button class="btn2" data-act="lobby" ${spinning || live || busy ? 'disabled' : ''}>대기 화면</button>
     </div>
+    <div id="px" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <p class="note" style="margin:0 0 8px">못 오시는 분 대리 입력 · 마감 후에도 가능 · 연타전에서는 팀원으로만 들어가고 평균 계산에서 빠집니다</p>
+      <div class="row"><input class="f" id="pxName" maxlength="10" placeholder="성함" value="${esc(pxName)}" style="flex:1;min-width:110px">
+      <select class="f" id="pxNum" style="width:96px"><option value="">번호</option>${Array.from({ length: S.total }, (_, i) => i + 1).filter(n => !nm.has(n)).map(n => `<option value="${n}" ${+pxNum === n ? 'selected' : ''}>${pad(n)}</option>`).join('')}</select>
+      <button class="btn2" data-act="pxAdd" ${dis}>추가</button></div>
+    </div>
   </div>
   <div class="card g">
     <h3>상품 추첨 <small>당첨되신 분은 다음 추첨에서 제외</small></h3>
@@ -146,7 +152,7 @@ function render() {
     <h3>참가자 <small>${ps.length}명 · 흐리게 보이는 분은 불참 처리</small></h3>
     <table><thead><tr><th>번호</th><th>성함</th><th>팀</th><th>당첨</th><th></th></tr></thead><tbody>
     ${ps.sort((a, b) => (a.num || 999) - (b.num || 999)).map(p => { const t = ts.find(x => x.id === p.team); const w = LD.winners.filter(x => x.player_id === p.id).map(x => prizeById(x.prize_id)).filter(Boolean);
-      return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
+      return `<tr class="${p.absent ? 'ab' : ''}"><td>${p.num ? pad(p.num) : '—'}</td><td>${esc(p.name)}${p.proxy ? ' <span class="tag2" style="--c:#e8dcc4">대리</span>' : ''}</td><td>${t ? `<span class="tag2" style="--c:${t.color}">${t.name}</span>` : ''}</td><td>${w.map(x => esc(x.name)).join(', ')}</td>
       <td style="white-space:nowrap"><button class="btn2 sm" data-act="${p.absent ? 'present' : 'absent'}" data-id="${p.id}" ${dis}>${p.absent ? '복귀' : '불참'}</button> <button class="btn2 sm" data-act="del" data-id="${p.id}" data-n="${esc(p.name)}" ${dis}>삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="note">아직 들어온 분이 없습니다.</td></tr>'}
     </tbody></table>
   </div>
@@ -164,9 +170,11 @@ root.addEventListener('submit', async e => {
   catch (er) { toast(errMsg(er)); }
 });
 root.addEventListener('change', e => {
+  if (e.target.id === 'pxNum') pxNum = e.target.value;
   if (e.target.id === 'total') act('ld_host_state', { p_patch: { total: +e.target.value } });
   const ed = e.target.closest('.ed'); if (ed && editing) { const p = editing[+ed.dataset.i]; p[e.target.dataset.k] = e.target.dataset.k === 'cnt' ? +e.target.value : e.target.value; }
 });
+root.addEventListener('input', e => { if (e.target.id === 'pxName') pxName = e.target.value; if (e.target.id === 'pxNum') pxNum = e.target.value; });
 root.addEventListener('input', e => { const ed = e.target.closest('.ed'); if (ed && editing) { const p = editing[+ed.dataset.i]; p[e.target.dataset.k] = e.target.dataset.k === 'cnt' ? +e.target.value : e.target.value; } });
 root.addEventListener('click', e => {
   const bt = e.target.closest('[data-act]'); if (!bt || bt.disabled) return;
@@ -180,6 +188,8 @@ root.addEventListener('click', e => {
   if (a === 'go') act('ld_host_battle', { p_action: 'go' });
   if (a === 'end') act('ld_host_state', { p_patch: { phase: 'end', open: false } });
   if (a === 'absent' || a === 'present') act('ld_host_player', { p_id: bt.dataset.id, p_action: a });
+  if (a === 'pxAdd') { if (!pxName.trim()) return toast(ERR.EMPTY); if (!pxNum) return toast(ERR.BAD_NUM);
+    act('ld_host_add', { p_name: pxName, p_num: +pxNum }, `${pxName.trim()} 님을 ${pad(+pxNum)}번으로 추가했습니다`).then(() => { pxName = ''; pxNum = ''; render(); }); }
   if (a === 'del') { if (confirm(`${bt.dataset.n} 님을 목록에서 삭제할까요?`)) act('ld_host_player', { p_id: bt.dataset.id, p_action: 'delete' }); }
   if (a === 'copy') { navigator.clipboard.writeText(bt.dataset.v).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다. 직접 선택해 복사해 주세요.')); }
   if (a === 'reset') { if (resetArm > Date.now()) { resetArm = 0; act('ld_host_reset', {}, '초기화했습니다'); } else { resetArm = Date.now() + 4000; render(); setTimeout(render, 4100); } }
@@ -190,7 +200,7 @@ root.addEventListener('click', e => {
   if (a === 'edSave') { const list = editing; act('ld_host_prizes', { p_list: list }, '상품을 저장했습니다').then(() => { editing = null; render(); }); }
 });
 
-const safe = () => { const f = document.activeElement; if (f && f.closest && f.closest('#edit, #total')) return; render(); };
+const safe = () => { const f = document.activeElement; if (f && f.closest && f.closest('#edit, #total, #px')) return; render(); };
 onLD(safe);
 setInterval(safe, 500);
 ldLive(1500);

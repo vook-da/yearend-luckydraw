@@ -74,7 +74,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .tcards{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(190px,17vw,300px),1fr));gap:10px;align-content:center}
 .tcard{border-top:4px solid var(--c);background:#00000030;padding:12px 14px;animation:sceneIn .7s both;animation-delay:calc(var(--i)*80ms);font-size:clamp(14px,1.1vw,19px)}
 .tcard b{font:900 1.5em "Noto Serif KR",serif;color:var(--c)}
-.tcard p{margin:6px 0 0;opacity:.9;line-height:1.6}
+.tcard p{margin:6px 0 0;opacity:.9;line-height:1.6;word-break:keep-all}
 .cnt2{align-items:center;justify-content:center;text-align:center}
 .cd{font:900 clamp(160px,24vw,420px)/1 "Playfair Display",serif;color:var(--gold2);text-shadow:0 0 60px #f3d98b66}
 .bars{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.2vh,16px);font-size:clamp(15px,1.4vw,26px)}
