@@ -12,4 +12,6 @@
 - 참가자: `https://vook-da.github.io/yearend-luckydraw/`
 - 큰 화면: `https://vook-da.github.io/yearend-luckydraw/stage.html`
 - 진행자: `https://vook-da.github.io/yearend-luckydraw/admin.html`
-- 음악 플레이리스트: `https://youtu.be/lKq92Y6umbI?si=d3p70qfIFuhpNA89`
+
+행사 전날 리허설 → 진행자 화면 맨 아래 ‘전체 초기화’ → 본 행사.
+Supabase 무료 프로젝트는 1주일 동안 쓰지 않으면 일시정지되니 행사 전날 한 번 열어 확인해 주세요.

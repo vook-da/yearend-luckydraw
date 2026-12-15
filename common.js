@@ -7,8 +7,8 @@ const LD_CFG = {
 };
 const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TEAM_COLORS = ['#ff5964','#3ddc97','#f3d98b','#ff9f5a','#7cc6fe','#c9a7ff','#ff8fc7','#b7e36a','#5ee7df','#ffd166','#e4a0ff','#9fe0b8'];
-const TEAM_NAMES = '출판콘텐츠사업단교보문고북다';  /* 팀 이름: ‘출’팀, ‘판’팀, ‘콘’팀 … */
-const teamLabel = k => `‘${TEAM_NAMES[k % TEAM_NAMES.length]}’팀`;
+const TEAM_NAMES = ['북스', '비욘드', '발견', '영감', '연결', '경험', '원팀'];  /* 팀 이름: ‘북스’팀, ‘비욘드’팀 … */
+const teamLabel = k => k < TEAM_NAMES.length ? `‘${TEAM_NAMES[k]}’팀` : `${k + 1}팀`;
 const ERR = {BAD_PW:'비밀번호가 맞지 않습니다.',CLOSED:'입장이 마감되었습니다.',EMPTY:'성함을 입력해 주세요.',SPINNING:'추첨이 끝난 뒤에 눌러 주세요.',FULL:'이 상품은 추첨이 끝났습니다.',NO_POOL:'추첨할 수 있는 번호가 없습니다.',NO_TEAM:'먼저 팀을 짜 주세요.',LIVE:'연타전이 진행 중입니다.',NOT_READY:'먼저 ‘대항전 화면’을 눌러 주세요.',NO_PRIZE:'상품을 찾을 수 없습니다.',NO_TIE:'동점인 팀이 없습니다.',TAKEN:'이미 다른 분이 고른 번호입니다.',NOT_WINNER:'이 상품의 당첨자가 아닙니다.',NOT_FOUND:'성함과 번호가 맞는 참가 기록이 없습니다. 다시 확인해 주세요.',DUP_NAME:'같은 이름으로 이미 참여하신 기록이 있습니다.',BAD_NUM:'번호를 골라 주세요.'};
 const errMsg = e => { const m = (e && (e.message || e)) + ''; for (const k in ERR) if (m.includes(k)) return ERR[k]; return '연결이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.'; };
 
